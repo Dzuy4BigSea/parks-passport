@@ -61,7 +61,7 @@ test.describe('away from the park', () => {
     await signUp(page);
     await page.goto('/st-pete/parks/abercrombie-park');
     await page.getByRole('button', { name: 'Check in here' }).click();
-    await expect(page.getByRole('alert')).toContainText(/You're \d+\.\d mi from this park/);
+    await expect(page.getByRole('alert')).toContainText(/Your GPS puts you \d+\.\d mi from this park/);
     await page.getByRole('button', { name: 'Stamp anyway (honor system)' }).click();
     await expect(page.locator('.stamp-result')).toContainText('Stamped! +10 points');
     await expect(page.locator('.my-visits')).toContainText('Honor system');

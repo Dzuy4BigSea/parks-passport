@@ -107,7 +107,7 @@ ${!isNew && p.active ? html`<p><a href="${parkPath(p)}">View the public page</a>
     </div>
     <label class="check"><input type="checkbox" name="needs_pin" value="1"${p.needs_pin && !isNew ? html` checked` : ''}> Pin still needs checking</label>
   </fieldset>
-  ${input('checkin_radius_m', 'Check-in radius (meters)', p.checkin_radius_m, { type: 'number', hint: '25 to 2000. Larger parks need a larger radius.', attrs: html`min="25" max="2000" step="1"` })}
+  ${input('checkin_radius_m', 'Check-in radius (meters)', p.checkin_radius_m, { type: 'number', hint: '25 to 2000. Check-ins always count within at least 483 m (0.3 mi); set more for larger parks.', attrs: html`min="25" max="2000" step="1"` })}
   ${input('loop_mi', 'Walking loop (miles)', p.loop_mi, { type: 'number', hint: 'Optional. One lap of the main path, e.g. 0.8. Shown next to "Walk a mile".', attrs: html`min="0.1" max="20" step="0.1" inputmode="decimal"` })}
   <fieldset class="radio-group">
     <legend>Amenities</legend>

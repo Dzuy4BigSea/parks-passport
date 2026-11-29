@@ -12,12 +12,15 @@ const PARK = { id: 1, lat: 27.8065, lng: -82.75531, checkin_radius_m: 150 };
 // ~0.0009 degrees of latitude is ~100 m.
 const north = (m) => ({ lat: PARK.lat + m / 111195, lng: PARK.lng });
 
-test('check-in counts within radius plus accuracy, with accuracy capped at 100 m', () => {
-  assert.equal(evaluateCheckin(PARK, { ...north(140), accuracy: 0 }).ok, true);
-  assert.equal(evaluateCheckin(PARK, { ...north(160), accuracy: 0 }).ok, false);
-  assert.equal(evaluateCheckin(PARK, { ...north(200), accuracy: 60 }).ok, true);
-  assert.equal(evaluateCheckin(PARK, { ...north(245), accuracy: 5000 }).ok, true);   // 150 + 100 cap
-  assert.equal(evaluateCheckin(PARK, { ...north(260), accuracy: 5000 }).ok, false);
+test('check-in counts within radius (at least 0.3 mi) plus accuracy, with accuracy capped at 100 m', () => {
+  assert.equal(evaluateCheckin(PARK, { ...north(160), accuracy: 0 }).ok, true); // 150 m radius, but 0.3 mi (483 m) is the least
+  assert.equal(evaluateCheckin(PARK, { ...north(480), accuracy: 0 }).ok, true);
+  assert.equal(evaluateCheckin(PARK, { ...north(490), accuracy: 0 }).ok, false);
+  assert.equal(evaluateCheckin(PARK, { ...north(530), accuracy: 60 }).ok, true);
+  assert.equal(evaluateCheckin(PARK, { ...north(578), accuracy: 5000 }).ok, true);   // 483 + 100 cap
+  assert.equal(evaluateCheckin(PARK, { ...north(590), accuracy: 5000 }).ok, false);
+  const big = { ...PARK, checkin_radius_m: 800 }; // a larger per-park radius still wins
+  assert.equal(evaluateCheckin(big, { ...north(790), accuracy: 0 }).ok, true);
   const far = evaluateCheckin(PARK, { ...north(1609), accuracy: 10 });
   assert.equal(far.ok, false);
   assert.ok(Math.abs(far.distance_m - 1609) < 2);

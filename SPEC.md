@@ -94,7 +94,8 @@ Done when:
 As a member, I can stamp a park I'm at, preferably by GPS, so that it counts in my passport.
 Done when:
 - [ ] On a park page, "Check in here" asks for location. If the reported position is within
-      the park's check-in radius (default 150 m, can be set per park) plus the reported
+      the park's check-in radius (default 150 m, can be set per park, but never less than
+      0.3 mi / 483 m) plus the reported
       accuracy, capped at 100 m, the visit is saved with method `gps` and a "GPS verified"
       stamp.
 - [ ] If I'm outside the radius, I see how far away I am and can still choose "Stamp anyway
