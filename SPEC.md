@@ -242,6 +242,10 @@ Done when:
       "Ana and Ben stamped this" for pals who stamped the park, and a park page lists them with
       their latest date and a link to their passport. Only pals whose passport is shared (pals or
       public) count, as in the feed. With at least one pal, "Stamped by a pal" filters the list.
+- [ ] **Park card cover photo:** once I've taken a photo of a park, my newest one is that park's
+      cover on the park cards (list and home), for me only, whatever its visibility. Until then,
+      and for everyone else, the cover is the newest public, unhidden photo. The photos on a park
+      page still follow each photo's visibility.
 - [ ] **Notification center:** signed in, a bell in the header shows how many notifications I
       haven't read ("Notifications, 2 unread"). `/notifications` lists mine, newest first, 30 per
       page, unread ones marked New; opening the page marks them read. Notifications are made for a
