@@ -26,7 +26,7 @@ import {
 import { grantBadge, grantBadgeToMany, takeBackGrant } from '../domain/badges/index.js';
 import {
   groupAllowance, setGroupLimits, allGroupsForAdmin, groupForAdmin, groupsOfMember, memberBoard, requestsFor, updateGroup, regenerateGroupCode,
-  transferOwnership, adminRemoveMember, endGroup,
+  transferOwnership, adminRemoveMember, endGroup, setMemberRole,
 } from '../domain/groups.js';
 import { currentGoal, goalProgress, stopGoal } from '../domain/group-goals.js';
 import { adminStats as computeStats } from '../domain/stats.js';
@@ -405,6 +405,7 @@ export default async function adminRoutes(app) {
     const GROUP_DONE = {
       saved: 'Saved.', code: 'New code made. The old code and link no longer work.', owner: 'They run the group now.',
       removed: 'Removed from the group.', stopped: 'Goal stopped.',
+      admin: 'They\u2019re a co-admin now.', member: 'They\u2019re no longer a co-admin.',
     };
     const groupView = (req, group, extra = {}) => {
       const goal = currentGoal(db, group.id, { now: now() });
@@ -440,6 +441,10 @@ export default async function adminRoutes(app) {
       if (req.body.action === 'owner') {
         if (!transferOwnership(db, group, userId)) return reply.callNotFound();
         return reply.redirect(`/admin/groups/${group.id}?done=owner`, 303);
+      }
+      if (req.body.action === 'admin' || req.body.action === 'member') {
+        if (!setMemberRole(db, group, userId, req.body.action)) return reply.callNotFound();
+        return reply.redirect(`/admin/groups/${group.id}?done=${req.body.action}`, 303);
       }
       const result = adminRemoveMember(db, group, userId, { now: now() });
       if (!result) return reply.callNotFound();

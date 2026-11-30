@@ -37,8 +37,10 @@ function withGroupAction(db, userId, n) {
   if (n.kind === 'group_request') {
     const groupId = Number(/^\/groups\/(\d+)#requests$/.exec(n.link)?.[1]) || null;
     if (!groupId || !n.actor_id) return n;
-    const group = db.prepare('SELECT owner_id FROM member_groups WHERE id = ? AND created_at <= ?').get(groupId, n.created_at);
-    if (!group || group.owner_id !== userId) return { ...n, group: { kind: 'request', id: groupId, state: 'gone' } };
+    // Still the owner's or a co-admin's to answer?
+    const group = db.prepare(`SELECT 1 FROM member_groups g JOIN group_members gm ON gm.group_id = g.id AND gm.user_id = ?
+      WHERE g.id = ? AND g.created_at <= ? AND (g.owner_id = gm.user_id OR gm.role = 'admin')`).get(userId, groupId, n.created_at);
+    if (!group) return { ...n, group: { kind: 'request', id: groupId, state: 'gone' } };
     const open = db.prepare('SELECT 1 FROM group_requests WHERE group_id = ? AND user_id = ? AND created_at <= ?').get(groupId, n.actor_id, n.created_at);
     const member = db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?').get(groupId, n.actor_id);
     return { ...n, group: { kind: 'request', id: groupId, userId: n.actor_id, state: open ? 'open' : member ? 'done' : 'answered' } };

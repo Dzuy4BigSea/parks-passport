@@ -15,10 +15,10 @@ export function goalBar(goal, total) {
   return html`<span class="bar" role="progressbar" aria-label="${goal.title}" aria-valuemin="0" aria-valuemax="${goal.target}" aria-valuenow="${Math.min(total, goal.target)}"><span style="width:${pct}%"></span></span>`;
 }
 
-/** The group goal: under way (with each member's share), reached, or over; owners set the next one. */
+/** The group goal: under way (with each member's share), reached, or over; the owner or a co-admin sets the next one. */
 function goalSection({ csrf, group, goal, progress, templates, teamBadges, errors = {}, values = {} }) {
   const picked = values.template || templates[0]?.key || 'custom';
-  const owner = group.is_owner;
+  const owner = group.can_manage;
   const unit = goal ? METRICS[goal.metric] : '';
   const card = goal ? html`<div class="goal-card${goal.reached_at ? ' is-reached' : ''}">
   <h3>${goal.badge_art ? html`${badgeArt(goal.badge_art, 'table-art')} ` : ''}${goal.title}</h3>
@@ -29,7 +29,7 @@ function goalSection({ csrf, group, goal, progress, templates, teamBadges, error
   ${goalBar(goal, progress.total)}
   <ul class="goal-shares" aria-label="Each member's share">${progress.shares.map((s) => html`<li><span>${s.display_name}</span><span>${s.amount}</span></li>`)}</ul>
   ${owner && goal.active ? html`<form method="post" action="/groups/${group.id}/goal/stop" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-quiet btn-small">Stop this goal</button></form>` : ''}
-</div>` : html`<p>${owner ? 'No goal yet. Pick one below.' : 'No goal yet. The owner picks one.'}</p>`;
+</div>` : html`<p>${owner ? 'No goal yet. Pick one below.' : 'No goal yet. The owner or a co-admin picks one.'}</p>`;
   const form = owner && !goal?.active ? html`<form method="post" action="/groups/${group.id}/goal" class="card-form" novalidate>
   ${csrfField(csrf)}
   ${errorSummary(errors, { template: 'Next goal', metric: 'Count', target: 'How many', days: 'Days', badge_id: 'Team badge' })}
@@ -114,7 +114,7 @@ ${invites.length ? html`<section id="invites" aria-labelledby="invites-h">
 <h2 id="mine-h">Your groups (${groups.length} of ${a.joinLimit})</h2>
 ${groups.length ? html`<ul class="group-list">${groups.map((g) => html`<li class="group-row">
   <span class="group-emoji" aria-hidden="true">${g.emoji}</span>
-  <span><a href="/groups/${g.id}"><strong>${g.name}</strong></a><br><span class="muted">${plural(g.members, 'member')}${g.is_owner ? ' · you run it' : ''}${g.is_owner && g.requests ? ` · ${plural(g.requests, 'request')} to answer` : ''}</span></span>
+  <span><a href="/groups/${g.id}"><strong>${g.name}</strong></a><br><span class="muted">${plural(g.members, 'member')}${g.is_owner ? ' · you run it' : g.can_manage ? ' · you\u2019re a co-admin' : ''}${g.can_manage && g.requests ? ` · ${plural(g.requests, 'request')} to answer` : ''}</span></span>
 </li>`)}</ul>` : html`<p>You're not in a group yet.</p>`}
 ${a.joinLimit < 10 ? html`<p class="hint">You can be in ${a.joinLimit} groups. ${a.gps < JOIN_UNLOCK_GPS ? `${JOIN_UNLOCK_GPS - a.gps} more GPS check-ins and you can be in 10.` : ''}</p>` : ''}
 </section>
@@ -147,6 +147,30 @@ ${a.canCreate ? html`${errorSummary(errors, { name: 'Group name', emoji: 'Emoji'
   };
 }
 
+/**
+ * Managing members. The owner: make someone the owner, make or unmake a co-admin, remove anyone.
+ * A co-admin: remove members who aren't the owner or a co-admin.
+ */
+function membersForm({ csrf, group, board, me }) {
+  const owner = group.is_owner;
+  const others = board.filter((m) => m.id !== me.id && (owner || (m.id !== group.owner_id && m.role !== 'admin')));
+  if (!others.length) return '';
+  const label = (m) => `${m.display_name}${m.id === group.owner_id ? ' (owner)' : m.role === 'admin' ? ' (co-admin)' : ''}`;
+  return html`<section aria-labelledby="manage-h">
+<h2 id="manage-h">Members</h2>
+<form method="post" action="/groups/${group.id}/members" class="card-form inline-fields">
+  ${csrfField(csrf)}
+  <div class="field"><label for="member">Member</label>
+    <select id="member" name="user_id">${others.map((m) => html`<option value="${m.id}">${label(m)}</option>`)}</select></div>
+  ${owner ? html`<button type="submit" name="action" value="admin" class="btn btn-small">Make them a co-admin</button>
+  <button type="submit" name="action" value="member" class="btn btn-small">No longer a co-admin</button>
+  <button type="submit" name="action" value="owner" class="btn btn-small">Make them the owner</button>` : ''}
+  <button type="submit" name="action" value="remove" class="btn btn-quiet btn-small">Remove from the group</button>
+</form>
+<p class="hint">${owner ? 'Co-admins answer requests, remove members and set goals. Only you edit the group, make a new code or end it. If you make someone else the owner, you stay on as a co-admin.' : 'As a co-admin you answer requests, remove members and set goals.'}</p>
+</section>`;
+}
+
 export function groupPage({ csrf, group, board, me, requests = [], pals = [], notice: note = null, errors = {}, values = null, baseUrl = '',
   goal = null, progress = { total: 0, shares: [] }, templates = [], teamBadges = [], goalErrors = {}, goalValues = {} }) {
   const owner = group.is_owner;
@@ -165,7 +189,7 @@ ${notice(note)}
 <p class="hint">${PRIVACY}</p>
 <ol class="group-board" aria-label="Members, most parks stamped first">${board.map((m) => html`<li${m.id === me.id ? html` class="is-me"` : ''}>
   ${avatar(m, { size: 36, visible: false })}
-  <span class="gb-who"><strong>${m.display_name}</strong>${m.id === group.owner_id ? html` <span class="flag">Owner</span>` : ''}${m.id === me.id ? html` <span class="muted">(you)</span>` : ''}
+  <span class="gb-who"><strong>${m.display_name}</strong>${m.id === group.owner_id ? html` <span class="flag">Owner</span>` : m.role === 'admin' ? html` <span class="flag">Co-admin</span>` : ''}${m.id === me.id ? html` <span class="muted">(you)</span>` : ''}
     <span class="gb-stats">${plural(m.parks, 'park')} · ${plural(m.checkins, 'check-in')} · ${plural(m.badges, 'badge')} · ${m.level}</span></span>
 </li>`)}</ol>
 </section>
@@ -184,7 +208,7 @@ ${pals.length ? html`<form method="post" action="/groups/${group.id}/invite" cla
 <p>Or share the link: <code class="share-link">${baseUrl}/groups/join/${group.code}</code></p>
 </section>
 
-${owner ? html`<section id="requests" aria-labelledby="req-h">
+${group.can_manage ? html`<section id="requests" aria-labelledby="req-h">
 <h2 id="req-h">Requests to join (${requests.length})</h2>
 ${requests.length ? html`<ul class="group-list">${requests.map((r) => html`<li class="group-row">
   <span>${r.display_name}</span>
@@ -193,7 +217,9 @@ ${requests.length ? html`<ul class="group-list">${requests.map((r) => html`<li c
 </li>`)}</ul>` : html`<p class="muted">No one's waiting.</p>`}
 </section>
 
-<section aria-labelledby="settings-h">
+${membersForm({ csrf, group, board, me })}` : ''}
+
+${owner ? html`<section aria-labelledby="settings-h">
 <h2 id="settings-h">Group settings</h2>
 ${errorSummary(errors, { name: 'Group name', emoji: 'Emoji', description: 'What the group is about' })}
 <form method="post" action="/groups/${group.id}/settings" class="card-form" novalidate>
@@ -202,19 +228,12 @@ ${errorSummary(errors, { name: 'Group name', emoji: 'Emoji', description: 'What 
   <button type="submit" class="btn btn-primary">Save settings</button>
 </form>
 <form method="post" action="/groups/${group.id}/code" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-small">Make a new code</button> <span class="hint">The old code and link stop working.</span></form>
-${board.length > 1 ? html`<form method="post" action="/groups/${group.id}/members" class="card-form inline-fields">
-  ${csrfField(csrf)}
-  <div class="field"><label for="member">Member</label>
-    <select id="member" name="user_id">${board.filter((m) => m.id !== me.id).map((m) => html`<option value="${m.id}">${m.display_name}</option>`)}</select></div>
-  <button type="submit" name="action" value="owner" class="btn btn-small">Make them the owner</button>
-  <button type="submit" name="action" value="remove" class="btn btn-quiet btn-small">Remove from the group</button>
-</form>` : ''}
 <form method="post" action="/groups/${group.id}/end" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-danger btn-small">End the group</button> <span class="hint">Everyone is told; badges earned together stay with each member.</span></form>
 </section>` : ''}
 
 ${suggestSection({ csrf, group })}
 
-<form method="post" action="/groups/${group.id}/leave" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-quiet">Leave the group</button>${owner ? html` <span class="hint">${board.length > 1 ? 'The member who has been in it longest becomes the owner.' : 'You are the only member, so this ends the group.'}</span>` : ''}</form>
+<form method="post" action="/groups/${group.id}/leave" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-quiet">Leave the group</button>${owner ? html` <span class="hint">${board.length > 1 ? 'A co-admin (or, if there\u2019s none, the member who has been in it longest) becomes the owner.' : 'You are the only member, so this ends the group.'}</span>` : ''}</form>
 </div>`,
   };
 }

@@ -46,6 +46,17 @@ test('a Troop Leader starts a group; a friend asks with the code and is approved
   await expect(friend.locator('.group-board li')).toHaveCount(2);
   await expectNoAxeViolations(friend);
   expect(await friend.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // The owner makes Finn a co-admin: Finn now answers requests, but doesn't get the group settings.
+  await page.getByLabel('Member', { exact: true }).selectOption({ label: 'Finn Friend' });
+  await page.getByRole('button', { name: 'Make them a co-admin' }).click();
+  await expect(page.getByRole('status')).toHaveText('They’re a co-admin now.');
+  await friend.reload();
+  await expect(friend.locator('.group-board')).toContainText('Co-admin');
+  await expect(friend.getByRole('heading', { name: /Requests to join/ })).toBeVisible();
+  await expect(friend.getByRole('heading', { name: 'Group settings' })).toHaveCount(0);
+  await expectNoAxeViolations(friend);
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('Admin › Groups lists every group; an admin opens one and removes a member; axe clean at 375 px', async ({ page }) => {

@@ -640,16 +640,18 @@ ${group.description ? html`<p>${group.description}</p>` : ''}
 <div class="table-wrap"><table class="admin-table" aria-labelledby="members-h">
   <thead><tr><th scope="col">Member</th><th scope="col">Joined</th><th scope="col">Parks \u00b7 check-ins</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
   <tbody>${board.map((m) => html`<tr>
-    <td data-label="Member"><a href="/admin/users/${m.id}/groups">${m.display_name}</a> <span class="muted">@${m.handle}</span>${m.id === group.owner_id ? html` <span class="flag">Owner</span>` : ''}</td>
+    <td data-label="Member"><a href="/admin/users/${m.id}/groups">${m.display_name}</a> <span class="muted">@${m.handle}</span>${m.id === group.owner_id ? html` <span class="flag">Owner</span>` : m.role === 'admin' ? html` <span class="flag">Co-admin</span>` : ''}</td>
     <td data-label="Joined">${dateOf(m.joined_at)}</td>
     <td data-label="Parks \u00b7 check-ins">${m.parks} \u00b7 ${m.checkins}</td>
     <td data-label="Actions"><form method="post" action="/admin/groups/${group.id}/members" class="inline-form">${csrfField(csrf)}
       <input type="hidden" name="user_id" value="${m.id}">
-      ${m.id === group.owner_id ? '' : html`<button type="submit" name="action" value="owner" class="btn btn-small">Make owner<span class="visually-hidden"> (${m.display_name})</span></button>`}
+      ${m.id === group.owner_id ? '' : html`<button type="submit" name="action" value="owner" class="btn btn-small">Make owner<span class="visually-hidden"> (${m.display_name})</span></button>
+      ${m.role === 'admin' ? html`<button type="submit" name="action" value="member" class="btn btn-small">Not co-admin<span class="visually-hidden"> (${m.display_name})</span></button>`
+        : html`<button type="submit" name="action" value="admin" class="btn btn-small">Make co-admin<span class="visually-hidden"> (${m.display_name})</span></button>`}`}
       <button type="submit" name="action" value="remove" class="btn btn-quiet btn-small">Remove<span class="visually-hidden"> ${m.display_name}</span></button></form></td>
   </tr>`)}</tbody>
 </table></div>
-<p class="hint">${others.length ? 'Removing the owner hands the group to the member who has been in it longest. Removed members aren\u2019t told.' : 'Removing the only member ends the group, and they\u2019re told it ended.'} Members keep any team badges.</p>
+<p class="hint">${others.length ? 'Removing the owner hands the group to a co-admin, else the member who has been in it longest. Removed members aren\u2019t told.' : 'Removing the only member ends the group, and they\u2019re told it ended.'} Members keep any team badges.</p>
 
 ${requests.length ? html`<h2>Asking to join (${requests.length})</h2>
 <ul>${requests.map((r) => html`<li>${r.display_name} <span class="muted">\u00b7 ${dateOf(r.created_at)}</span></li>`)}</ul>
