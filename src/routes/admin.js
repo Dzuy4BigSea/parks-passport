@@ -441,7 +441,7 @@ export default async function adminRoutes(app) {
         if (!transferOwnership(db, group, userId)) return reply.callNotFound();
         return reply.redirect(`/admin/groups/${group.id}?done=owner`, 303);
       }
-      const result = adminRemoveMember(db, group, userId);
+      const result = adminRemoveMember(db, group, userId, { now: now() });
       if (!result) return reply.callNotFound();
       return reply.redirect(result === 'ended' ? '/admin/groups?done=ended' : `/admin/groups/${group.id}?done=removed`, 303);
     });

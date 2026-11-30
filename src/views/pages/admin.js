@@ -649,7 +649,7 @@ ${group.description ? html`<p>${group.description}</p>` : ''}
       <button type="submit" name="action" value="remove" class="btn btn-quiet btn-small">Remove<span class="visually-hidden"> ${m.display_name}</span></button></form></td>
   </tr>`)}</tbody>
 </table></div>
-<p class="hint">${others.length ? 'Removing the owner hands the group to the member who has been in it longest.' : 'Removing the only member ends the group.'} Removed members aren\u2019t told, and keep any team badges.</p>
+<p class="hint">${others.length ? 'Removing the owner hands the group to the member who has been in it longest. Removed members aren\u2019t told.' : 'Removing the only member ends the group, and they\u2019re told it ended.'} Members keep any team badges.</p>
 
 ${requests.length ? html`<h2>Asking to join (${requests.length})</h2>
 <ul>${requests.map((r) => html`<li>${r.display_name} <span class="muted">\u00b7 ${dateOf(r.created_at)}</span></li>`)}</ul>

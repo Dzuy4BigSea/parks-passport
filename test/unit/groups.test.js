@@ -360,4 +360,5 @@ test('Admin › Groups: admins see every group and can edit, re-code, hand on, r
   const book = groupId('Book Walk');
   assert.equal((await boss.c.post(`/admin/groups/${book}/members`, { user_id: String(ana.id), action: 'remove' })).headers.location, '/admin/groups?done=ended');
   assert.equal(groupId('Book Walk'), undefined);
+  assert.equal(kinds('ana').filter((k) => k === 'group_ended').length, 2); // told this one ended too
 });

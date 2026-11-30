@@ -273,10 +273,15 @@ export const groupsOfMember = (db, userId) => db.prepare(`SELECT g.id, g.name, g
 
 /**
  * An admin takes someone out of a group. Taking out the owner hands the group on, as if they left;
- * the last one out ends it. Returns 'removed' | 'ended' | null (they weren't in it).
+ * the last one out ends it, and they hear it ended. Returns 'removed' | 'ended' | null (they weren't in it).
  */
-export function adminRemoveMember(db, group, userId) {
+export function adminRemoveMember(db, group, userId, { now = new Date() } = {}) {
   if (!isMember(db, group.id, userId)) return null;
+  const last = db.prepare('SELECT COUNT(*) FROM group_members WHERE group_id = ?').pluck().get(group.id) === 1;
+  if (last) {
+    endGroup(db, group, { now, byAdmin: true });
+    return 'ended';
+  }
   leaveGroup(db, { id: userId }, group);
-  return db.prepare('SELECT 1 FROM member_groups WHERE id = ?').get(group.id) ? 'removed' : 'ended';
+  return 'removed';
 }
