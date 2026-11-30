@@ -50,6 +50,19 @@ test('Tampa: the landing page, 135 parks and a park page are axe clean with no s
   await expect(page.locator('.result-count')).toHaveText('135 parks');
 });
 
+test('Buncombe County: its pack and a county park inside Asheville say who runs them; axe clean at 375 px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/buncombe/parks');
+  await expect(page.locator('.result-count')).toHaveText('8 parks');
+  await expectNoAxeViolations(page);
+  await page.goto('/buncombe/parks/north-buncombe-park');
+  await expect(page.locator('.park-manager')).toHaveText('Managed by Buncombe County');
+  await page.goto('/asheville/parks/lake-julian-park');
+  await expect(page.locator('.park-manager')).toHaveText('Managed by Buncombe County');
+  await expectNoAxeViolations(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test.describe('at Sigler Park', () => {
   test.use({ geolocation: AT_SIGLER, permissions: ['geolocation'] });
 

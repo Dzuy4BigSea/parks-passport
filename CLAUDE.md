@@ -18,7 +18,8 @@ HTML, SQLite at `/data/app.db`.
   `node scripts/seed-clearwater.js` (a real browser: the site blocks plain clients). Pinellas
   County parks (into St. Pete, Clearwater and the Pinellas pack): `node scripts/seed-pinellas.js`. Florida State Parks
   (from Florida DEP's open data; the parks site blocks bots): `node scripts/seed-florida-state-parks.js`. Tampa (the City's Parks Finder
-  ArcGIS layer): `node scripts/seed-tampa.js`.
+  ArcGIS layer): `node scripts/seed-tampa.js`. Buncombe County, NC (into Asheville and the Buncombe pack;
+  the county's GIS layer): `node scripts/seed-buncombe.js`.
   Behind a proxy, add `NODE_USE_ENV_PROXY=1`. Each city is a pack in `seed/cities/<key>/` (SPEC Flow 14); its share
   image is `node scripts/make-og-image.js <key>`.
 - Budgets (CI `budgets` job): `npm run lighthouse` (mobile Performance ≥ 90), `npm run check:memory`

@@ -1,0 +1,9 @@
+[
+  { "slug": "half-of-buncombe", "name": "Half of Buncombe", "art": "🏔️", "kind": "known",
+    "description": "Stamped 4 different Buncombe County parks.", "rule_type": "parks_count", "rule_params": { "n": 4 } },
+  { "slug": "every-buncombe-park", "name": "Every Buncombe Park", "art": "🏆", "kind": "known",
+    "description": "Stamped every Buncombe County park.", "rule_type": "all_parks", "rule_params": {} },
+  { "slug": "river-runner", "name": "River Runner", "art": "🛶", "kind": "hidden",
+    "hint": "Follow the French Broad.",
+    "description": "Stamped 3 Buncombe County river parks.", "rule_type": "category_count", "rule_params": { "category": "water-access", "n": 3 } }
+]

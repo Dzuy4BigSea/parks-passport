@@ -567,3 +567,11 @@ park page in the e2e suite.
 
 Checks: `test/unit/cities.test.js` (pack valid, inside its bounds, imports with no rejected rows,
 city order and count), and Tampa's pages at 375 px.
+
+### M44 — Buncombe County, NC parks (Flow 14)
+- `scripts/seed-buncombe.js`: the county's "Parks And Rec Points" GIS layer (buncombenc.gov blocks
+  bots). County parks only (no schools, pools, centers, golf, or City of Asheville parks it shares).
+  Inside Asheville's area: `asheville/buncombe-county-parks.csv` (8, "Managed by Buncombe County");
+  the other 8 make the Buncombe County pack (`seed/cities/buncombe/`). Jean Webb is already Asheville's.
+
+Checks: `test/unit/cities.test.js` (packs valid, import with no rejected rows, counts).

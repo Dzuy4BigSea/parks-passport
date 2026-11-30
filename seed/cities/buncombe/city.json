@@ -1,0 +1,87 @@
+{
+  "key": "buncombe",
+  "name": "Buncombe County",
+  "tagline": "Blue Ridge Mountains",
+  "sort": 12,
+  "listed": true,
+  "time_zone": "America/New_York",
+  "bounds": {
+    "minLat": 35.42,
+    "maxLat": 35.83,
+    "minLng": -82.89,
+    "maxLng": -82.25,
+    "center": {
+      "lat": 35.61,
+      "lng": -82.55
+    }
+  },
+  "copy": {
+    "short": "Buncombe",
+    "place": "Buncombe County, North Carolina",
+    "official": "Buncombe County",
+    "gary": "I've been wandering Buncombe County parks and I still find something new on most visits, like a quiet put-in on the French Broad or a ballgame at North Buncombe Park.",
+    "description": "Check in at every Buncombe County, North Carolina park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
+    "search_examples": "Owen, North Buncombe, Ledges…",
+    "made_for": "Buncombe County and the Blue Ridge"
+  },
+  "accent": "#2F5D50",
+  "accent_2": "#D08C60",
+  "areas": [
+    {
+      "slug": "north",
+      "name": "North Buncombe & Weaverville",
+      "lat": 35.72,
+      "lng": -82.57
+    },
+    {
+      "slug": "west",
+      "name": "Leicester & Candler",
+      "lat": 35.6,
+      "lng": -82.7
+    },
+    {
+      "slug": "east",
+      "name": "Swannanoa & Black Mountain",
+      "lat": 35.61,
+      "lng": -82.37
+    },
+    {
+      "slug": "south",
+      "name": "Arden & Fairview",
+      "lat": 35.48,
+      "lng": -82.45
+    }
+  ],
+  "motifs": [
+    {
+      "slug": "french-broad",
+      "name": "The French Broad",
+      "blurb": "The French Broad River runs north through the county, and county river parks along it make easy places to put in a kayak or tube.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 16c4 0 4-3 8-3s4 3 8 3 4-3 8-3 4 3 8 3 4-3 8-3\"/><path d=\"M4 26c4 0 4-3 8-3s4 3 8 3 4-3 8-3 4 3 8 3 4-3 8-3\"/><path d=\"M12 38h24l-4 4H16z\"/><path d=\"M24 38l-6-8M24 38l6-8\"/></svg>"
+    },
+    {
+      "slug": "blue-ridge-parkway",
+      "name": "The Blue Ridge Parkway",
+      "blurb": "The Blue Ridge Parkway winds through Buncombe County on its way from Virginia to the Great Smoky Mountains.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M2 34l10-12 8 7 10-14 16 19z\"/><path d=\"M6 42c8-6 14-2 20-6s10-4 16-2\"/><circle cx=\"36\" cy=\"10\" r=\"4\"/></svg>"
+    },
+    {
+      "slug": "lake-julian",
+      "name": "Lake Julian",
+      "blurb": "Lake Julian Park sits on a lake that stays warm in winter, so it’s a year-round spot for fishing and paddling.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 32c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/><path d=\"M4 38c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/><path d=\"M10 26c4-2 8-2 12 0\"/><path d=\"M30 26l6-14 6 14\"/><path d=\"M36 12v14\"/></svg>"
+    },
+    {
+      "slug": "rhododendron",
+      "name": "Rhododendron",
+      "blurb": "Catawba rhododendron and mountain laurel bloom along the county’s mountain trails in late spring.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"18\" r=\"4\"/><circle cx=\"16\" cy=\"14\" r=\"4\"/><circle cx=\"32\" cy=\"14\" r=\"4\"/><circle cx=\"18\" cy=\"24\" r=\"4\"/><circle cx=\"30\" cy=\"24\" r=\"4\"/><path d=\"M24 28v14\"/><path d=\"M24 34c-6-2-10 0-12 4M24 36c6-2 10 0 12 4\"/></svg>"
+    },
+    {
+      "slug": "mountain-music",
+      "name": "Mountain music",
+      "blurb": "Fiddles and banjos are part of the mountains here: Asheville’s Mountain Dance and Folk Festival has been held every summer since 1928.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><circle cx=\"18\" cy=\"32\" r=\"8\"/><circle cx=\"18\" cy=\"32\" r=\"2\"/><path d=\"M24 26l16-18\"/><path d=\"M38 6l4 4\"/><path d=\"M12 40l-4 4\"/></svg>"
+    }
+  ]
+}
