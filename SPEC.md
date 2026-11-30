@@ -737,6 +737,13 @@ Done when:
       group ending) goes in the notification center.
 - [ ] In the notification center, a group invite has **Join** and **Decline**, and a request to my
       group has **Approve** and **Decline**, while it's still open; once answered it says so.
+- [ ] **Admin › Groups** lists every group (find by name) with its owner, members, people asking,
+      what the code does and when it started. A group's admin page shows its members (with
+      join dates and counts), code and link, requests and invites open, and the goal under way.
+      An admin can edit its name, emoji and description, make a new code, make a member the
+      owner, remove any member (removing the owner hands the group on, as if they left; the last
+      one out ends it), stop the goal and end the group (every member, owner too, is told).
+      Looking doesn't make the admin a member. Admin › Members › Groups lists the member's groups.
 
 ### Flow 24: Group goals and team badges
 As a group, we work toward one goal at a time and earn a team badge together, to build camaraderie.

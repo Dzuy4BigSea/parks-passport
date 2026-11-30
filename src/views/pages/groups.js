@@ -74,7 +74,7 @@ const PRIVACY = 'Group members see your display name and your counts: parks stam
 const notice = (text) => (text ? html`<p class="notice" role="status" tabindex="-1" data-announce>${text}</p>` : '');
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function groupFields({ values = {}, errors = {}, withMode = false }) {
+export function groupFields({ values = {}, errors = {}, withMode = false }) {
   return html`${field({ name: 'name', label: 'Group name', value: values.name, error: errors.name, maxlength: NAME_MAX, hint: 'e.g. Sunrise Run Club, Room 12, Bayfront Gym.' })}
   ${field({ name: 'emoji', label: 'Emoji', value: values.emoji ?? '🌳', error: errors.emoji, maxlength: 8 })}
   ${field({ name: 'description', label: 'What the group is about (optional)', value: values.description, error: errors.description, maxlength: DESCRIPTION_MAX, required: false })}

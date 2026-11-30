@@ -588,3 +588,12 @@ Checks: `test/unit/cities.test.js` (packs valid, import with no rejected rows, c
 
 Checks: `test/unit/cities.test.js` (cards, page, migration, CSV), `test/unit/admin.test.js` (the
 form), and the cards and park page at 375 px with axe.
+
+### M46 — Admin › Groups (Flow 23)
+- `/admin/groups` (every group, find by name) and `/admin/groups/:id` (members, code, requests,
+  invites, goal; edit, new code, make owner, remove, stop the goal, end the group), a Groups card on
+  the admin home, and the member's groups on Admin › Members › Groups. No migration: the owner's
+  domain functions are reused; `endGroup` tells the owner too when an admin ends it.
+
+Checks: `test/unit/groups.test.js` (404 for non-admins, every action, removing the owner hands on,
+the last one out ends it), the admin group pages at 375 px with axe in `test/e2e/groups.spec.js`.

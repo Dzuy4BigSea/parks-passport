@@ -9,6 +9,9 @@ import { raw } from '../html.js';
 import { sanitizeSvg } from '../../lib/svg-sanitize.js';
 import { parkPath } from '../urls.js';
 import { CLOSURES } from '../../domain/csv-import.js';
+import { formatCode } from '../../domain/pals.js';
+import { METRICS as GOAL_METRICS } from '../../domain/group-goals.js';
+import { groupFields } from './groups.js';
 
 // "Early Bird Edition (limited: 93 of 100 left)" in the badge pickers.
 const badgeOption = (b) => `${b.name}${b.limited_count ? ` (limited: ${Math.max(0, b.limited_count - b.serials_given)} of ${b.limited_count} left)` : b.rule_type === 'manual' ? ' (given only)' : ''}${b.enabled ? '' : ' (disabled)'}`;
@@ -58,6 +61,7 @@ export function adminHome({ counts }) {
   <li><a href="/admin/ideas"><strong>Badge ideas</strong><span>${counts.newIdeas ?? 0} new · share with contributors</span></a></li>
   <li><a href="/admin/activities"><strong>Activities</strong><span>Healthy things to do at parks</span></a></li>
   <li><a href="/admin/moderation"><strong>Moderation</strong><span>${counts.shared} shared photos and reviews</span></a></li>
+  <li><a href="/admin/groups"><strong>Groups</strong><span>${counts.groups ?? 0} groups</span></a></li>
   <li><a href="/admin/users"><strong>Members</strong><span>${counts.users} members · ${counts.admins} admins</span></a></li>
   <li><a href="/admin/email"><strong>Email</strong><span>Sender, subject lines, SendGrid key</span></a></li>
   <li><a href="/admin/city"><strong>City theme</strong><span>Landmark icons, history and colors</span></a></li>
@@ -578,7 +582,7 @@ ${stats.topParks.length ? barTable({ caption: 'Top parks, last 30 days', rows: s
 }
 
 // A member's group limits (SPEC Flow 23): empty means what they've earned.
-export function adminGroupLimits({ member, allowance, csrf, errors = {}, values = null, notice = null }) {
+export function adminGroupLimits({ member, allowance, groups = [], csrf, errors = {}, values = null, notice = null }) {
   const v = values || { group_create_limit: member.group_create_limit ?? '', group_join_limit: member.group_join_limit ?? '' };
   return page(`Groups for ${member.display_name}`, html`<p class="breadcrumb"><a href="/admin">Admin</a> › <a href="/admin/users">Members</a></p>
 <h1>Groups for ${member.display_name}</h1>
@@ -592,7 +596,76 @@ ${errorSummary(errors)}
   ${input('group_join_limit', 'Groups they can be in', v.group_join_limit, { type: 'number', error: errors.group_join_limit, attrs: html`min="0" max="50" step="1"`,
     hint: 'Leave empty for what they\u2019ve earned: 5, or 10 after 25 GPS check-ins.' })}
   <button type="submit" class="btn btn-primary">Save</button>
-</form>`);
+</form>
+<h2>Their groups (${groups.length})</h2>
+${groups.length ? html`<ul>${groups.map((g) => html`<li><a href="/admin/groups/${g.id}"><span aria-hidden="true">${g.emoji}</span> ${g.name}</a>${g.is_owner ? html` <span class="flag">Owner</span>` : ''}</li>`)}</ul>` : html`<p>None.</p>`}`);
+}
+
+// Admin \u203a Groups (SPEC Flow 23): every group, with its owner and how many are in it.
+export function adminGroups({ groups, q = '', notice = null }) {
+  return page('Groups', html`${crumb}<h1>Groups</h1>
+${notice ? html`<p class="notice" role="status" tabindex="-1" data-announce>${notice}</p>` : ''}
+<form method="get" action="/admin/groups" class="inline-form" role="search">
+  <label for="group-q">Find a group by name</label>
+  <input id="group-q" name="q" type="search" value="${q}" maxlength="40">
+  <button type="submit" class="btn btn-small">Find</button>${q ? html` <a href="/admin/groups">Show all</a>` : ''}
+</form>
+${groups.length ? html`<div class="table-wrap"><table class="admin-table">
+  <caption class="visually-hidden">Groups</caption>
+  <thead><tr><th scope="col">Group</th><th scope="col">Owner</th><th scope="col">Members</th><th scope="col">Code</th><th scope="col">Started</th></tr></thead>
+  <tbody>${groups.map((g) => html`<tr>
+    <td data-label="Group"><a href="/admin/groups/${g.id}"><span aria-hidden="true">${g.emoji}</span> ${g.name}</a></td>
+    <td data-label="Owner">${g.owner_name || html`<span class="muted">None</span>`}</td>
+    <td data-label="Members">${g.members}${g.requests ? html` <span class="muted">\u00b7 ${g.requests} asking</span>` : ''}</td>
+    <td data-label="Code">${g.join_mode === 'open' ? 'Anyone joins' : 'Ask first'}</td>
+    <td data-label="Started">${dateOf(g.created_at)}</td>
+  </tr>`)}</tbody>
+</table></div>` : html`<p>${q ? 'No group\u2019s name has that in it.' : 'No groups yet.'}</p>`}`);
+}
+
+// One group, for admins: what its owner can do, for any group. Admins aren't added as members.
+export function adminGroup({ group, csrf, board, requests, invites, goal, baseUrl = '', errors = {}, values = null, notice = null }) {
+  const v = values || group;
+  const others = board.filter((m) => m.id !== group.owner_id);
+  return page(group.name, html`<p class="breadcrumb"><a href="/admin">Admin</a> \u203a <a href="/admin/groups">Groups</a></p>
+<h1><span aria-hidden="true">${group.emoji}</span> ${group.name}</h1>
+${notice ? html`<p class="notice" role="status" tabindex="-1" data-announce>${notice}</p>` : ''}
+${group.description ? html`<p>${group.description}</p>` : ''}
+<p>Started ${dateOf(group.created_at)} \u00b7 owner ${group.owner_name || 'none'} \u00b7 ${board.length} ${board.length === 1 ? 'member' : 'members'}
+  \u00b7 ${requests.length} asking to join \u00b7 ${invites} ${invites === 1 ? 'invite' : 'invites'} open.</p>
+<p>Code <strong class="friend-code">${formatCode(group.code)}</strong> (${group.join_mode === 'open' ? 'anyone with it joins' : 'people ask first; the owner approves'}) \u00b7 <code class="share-link">${baseUrl}/groups/join/${group.code}</code></p>
+<form method="post" action="/admin/groups/${group.id}/code" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-small">Make a new code</button> <span class="hint">The old code and link stop working.</span></form>
+
+<h2 id="members-h">Members (${board.length})</h2>
+<div class="table-wrap"><table class="admin-table" aria-labelledby="members-h">
+  <thead><tr><th scope="col">Member</th><th scope="col">Joined</th><th scope="col">Parks \u00b7 check-ins</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>${board.map((m) => html`<tr>
+    <td data-label="Member"><a href="/admin/users/${m.id}/groups">${m.display_name}</a> <span class="muted">@${m.handle}</span>${m.id === group.owner_id ? html` <span class="flag">Owner</span>` : ''}</td>
+    <td data-label="Joined">${dateOf(m.joined_at)}</td>
+    <td data-label="Parks \u00b7 check-ins">${m.parks} \u00b7 ${m.checkins}</td>
+    <td data-label="Actions"><form method="post" action="/admin/groups/${group.id}/members" class="inline-form">${csrfField(csrf)}
+      <input type="hidden" name="user_id" value="${m.id}">
+      ${m.id === group.owner_id ? '' : html`<button type="submit" name="action" value="owner" class="btn btn-small">Make owner<span class="visually-hidden"> (${m.display_name})</span></button>`}
+      <button type="submit" name="action" value="remove" class="btn btn-quiet btn-small">Remove<span class="visually-hidden"> ${m.display_name}</span></button></form></td>
+  </tr>`)}</tbody>
+</table></div>
+<p class="hint">${others.length ? 'Removing the owner hands the group to the member who has been in it longest.' : 'Removing the only member ends the group.'} Removed members aren\u2019t told, and keep any team badges.</p>
+
+<h2>Goal</h2>
+${goal ? html`<p>${goal.title}: <strong>${goal.total}</strong> of ${goal.target} ${GOAL_METRICS[goal.metric]}, until ${dateOf(goal.ends_at)}${goal.badge_name ? ` (${goal.badge_name})` : ''}.</p>
+<form method="post" action="/admin/groups/${group.id}/goal/stop" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-small">Stop the goal</button> <span class="hint">No badge is given.</span></form>` : html`<p>No goal under way.</p>`}
+
+<h2 id="edit-h">Name and description</h2>
+<p class="hint">For a name or description that breaks the rules. The owner isn\u2019t told.</p>
+${errorSummary(errors, { name: 'Group name', emoji: 'Emoji', description: 'What the group is about' })}
+<form method="post" action="/admin/groups/${group.id}" class="card-form admin-form" novalidate>
+  ${csrfField(csrf)}
+  ${groupFields({ values: v, errors })}
+  <button type="submit" class="btn btn-primary">Save</button>
+</form>
+
+<h2>End the group</h2>
+<form method="post" action="/admin/groups/${group.id}/end" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-danger btn-small">End the group</button> <span class="hint">Every member, the owner too, is told it ended; badges earned together stay with each member.</span></form>`);
 }
 
 // Give a member a badge (SPEC Flow 9). It pops up on their next page, with the note.
