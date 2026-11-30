@@ -506,3 +506,39 @@ test('a park page says who runs the park: the city, the county or the state', as
   assert.equal(by('fred-howard-park'), null); // the county pack's own parks: its manager
   assert.equal(by('abercrombie-park'), null);
 });
+
+test('closed and partly closed parks are tagged on their cards and explained on their pages (Asheville after Helene)', async () => {
+  const { app, db } = citiesApp();
+  const c = client(app);
+  const list = (await c.get('/asheville/parks')).body;
+  const card = (slug) => (list.match(new RegExp(`<li class="park-card[^"]*" data-slug="${slug}"[\\s\\S]*?</li>`)) || [''])[0];
+  assert.match(card('french-broad-river-park'), /<p class="closure-tag is-closed">.*Closed<\/p>/);
+  assert.match(card('recreation-park'), /<p class="closure-tag is-partial">.*Partly closed<\/p>/);
+  assert.doesNotMatch(card('aston-park'), /closure-tag/);
+  assert.equal((list.match(/class="closure-tag/g) || []).length, 6);
+  const page = (await c.get('/asheville/parks/recreation-park')).body;
+  assert.match(page, /<p class="closure-note is-partial"><strong>Partly closed\.<\/strong> Since Tropical Storm Helene, the outdoor pool, playground and restrooms are closed\./);
+  assert.match(page, /href="https:\/\/www\.ashevillenc\.gov\/locations\/recreation-park\/">Check the latest/);
+  assert.doesNotMatch((await c.get('/asheville/parks/aston-park')).body, /closure-note/);
+
+  // Asheville's parks were imported before the columns existed: the migration marks the same six.
+  const before = db.prepare("SELECT slug, closure, closure_note FROM parks WHERE closure IS NOT NULL ORDER BY slug").all();
+  db.prepare('UPDATE parks SET closure = NULL, closure_note = NULL').run();
+  const sql = fs.readFileSync(path.join(import.meta.dirname, '../../src/db/migrations/036_park_closure.sql'), 'utf8');
+  db.exec(sql.split('\n').filter((l) => !/^ALTER TABLE/.test(l)).join('\n'));
+  assert.deepEqual(db.prepare("SELECT slug, closure, closure_note FROM parks WHERE closure IS NOT NULL ORDER BY slug").all(), before);
+
+  // A CSV with the columns sets and clears them; one without them leaves them alone.
+  const ash = db.prepare("SELECT id FROM city_themes WHERE key = 'asheville'").pluck().get();
+  const row = parseCsv(fs.readFileSync(path.join(CITIES_DIR, 'asheville', 'parks.csv'), 'utf8')).find((r) => r.slug === 'aston-park');
+  const csv = (extra) => [[...PARK_CSV_COLUMNS, ...Object.keys(extra)].join(','),
+    [...PARK_CSV_COLUMNS.map((k) => `"${row[k]}"`), ...Object.values(extra)].join(',')].join('\n');
+  const aston = () => db.prepare("SELECT closure, closure_note FROM parks WHERE slug = 'aston-park' AND city_id = ?").get(ash);
+  assert.equal(importParksCsv(db, csv({ closure: 'Partial', closure_note: 'Tennis  courts closed' }), { cityId: ash }).updated, 1);
+  assert.deepEqual(aston(), { closure: 'partial', closure_note: 'Tennis courts closed' });
+  assert.equal(importParksCsv(db, csv({}), { cityId: ash }).unchanged, 1);
+  assert.deepEqual(aston(), { closure: 'partial', closure_note: 'Tennis courts closed' });
+  assert.equal(importParksCsv(db, csv({ closure: '', closure_note: '' }), { cityId: ash }).updated, 1);
+  assert.deepEqual(aston(), { closure: null, closure_note: null });
+  assert.equal(importParksCsv(db, csv({ closure: 'gone' }), { cityId: ash }).invalid[0].reason, 'closure must be closed, partial or blank');
+});

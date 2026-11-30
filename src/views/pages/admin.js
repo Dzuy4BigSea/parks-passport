@@ -8,6 +8,7 @@ import { badgeArt } from '../badge-art.js';
 import { raw } from '../html.js';
 import { sanitizeSvg } from '../../lib/svg-sanitize.js';
 import { parkPath } from '../urls.js';
+import { CLOSURES } from '../../domain/csv-import.js';
 
 // "Early Bird Edition (limited: 93 of 100 left)" in the badge pickers.
 const badgeOption = (b) => `${b.name}${b.limited_count ? ` (limited: ${Math.max(0, b.limited_count - b.serials_given)} of ${b.limited_count} left)` : b.rule_type === 'manual' ? ' (given only)' : ''}${b.enabled ? '' : ' (disabled)'}`;
@@ -114,6 +115,11 @@ ${!isNew && p.active ? html`<p><a href="${parkPath(p)}">View the public page</a>
     <div class="filter-grid">${Object.keys(CATEGORIES).map((c) => html`<label class="check"><input type="checkbox" name="categories" value="${c}"${p.categories.includes(c) ? html` checked` : ''}> ${categoryLabel(c)}</label>`)}</div>
   </fieldset>
   ${input('city_url', "City's page (https://…)", p.city_url, { type: 'url' })}
+  <fieldset class="radio-group">
+    <legend>Open or closed</legend>
+    ${[['', 'Open'], ...Object.entries(CLOSURES)].map(([v, label]) => html`<label class="check"><input type="radio" name="closure" value="${v}"${(p.closure || '') === v ? html` checked` : ''}> ${label}</label>`)}
+    ${input('closure_note', 'What’s closed', p.closure_note, { hint: 'Optional, up to 200 characters, e.g. “Since Tropical Storm Helene, the playground is closed.” Shown on the park’s page.', attrs: html`maxlength="200"` })}
+  </fieldset>
   <label class="check"><input type="checkbox" name="active" value="1"${p.active ? html` checked` : ''}> Active (shown in the app). Unticking keeps existing stamps.</label>
   <button type="submit" class="btn btn-primary">${isNew ? 'Add park' : 'Save park'}</button>
 </form>`, { head: html`<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">`, scripts: ['/js/pin-picker.js'] });
@@ -133,7 +139,7 @@ ${result ? html`<div class="notice import-result" role="status" tabindex="-1" da
   ${csrfField(csrf)}
   <div class="field">
     <label for="csv">CSV file</label>
-    <p class="hint" id="csv-hint">Columns: slug, name, address, phone, lat, lng, checkin_radius_m, categories (separated by |), city_url, needs_pin, and optionally managed_by (who runs the park when it isn’t the city, e.g. Pinellas County; blank clears it). Up to 1 MB.</p>
+    <p class="hint" id="csv-hint">Columns: slug, name, address, phone, lat, lng, checkin_radius_m, categories (separated by |), city_url, needs_pin, and optionally managed_by (who runs the park when it isn’t the city, e.g. Pinellas County), closure (closed or partial) and closure_note (what’s closed). A blank optional value clears it. Up to 1 MB.</p>
     <input type="file" id="csv" name="csv" accept=".csv,text/csv" required aria-describedby="csv-hint">
   </div>
   <button type="submit" class="btn btn-primary">Import CSV</button>

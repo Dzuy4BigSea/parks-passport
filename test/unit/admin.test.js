@@ -291,3 +291,16 @@ test('the last admin can never be demoted, and repeated form fields are refused 
   const { saveParkFromForm } = await import('../../src/domain/admin.js');
   assert.match(saveParkFromForm(db, 1, { name: ['a', 'b'], slug: 'a-park' }).error, /Name is required/);
 });
+
+test('an admin marks a park closed or partly closed with a note, and opens it again', async () => {
+  const { db, admin } = await world();
+  const id = db.prepare("SELECT id FROM parks WHERE slug = 'a-park'").pluck().get();
+  const form = { name: 'A Park', slug: 'a-park', lat: '27.80', lng: '-82.70', active: '1' };
+  assert.match((await admin.get(`/admin/parks/${id}`)).body, /<input type="radio" name="closure" value="" checked> Open/);
+  await admin.post(`/admin/parks/${id}`, { ...form, closure: 'partial', closure_note: 'The playground is closed.' });
+  assert.deepEqual(db.prepare('SELECT closure, closure_note FROM parks WHERE id = ?').get(id), { closure: 'partial', closure_note: 'The playground is closed.' });
+  assert.match((await admin.get('/st-pete/parks')).body, /closure-tag is-partial/);
+  assert.match((await admin.post(`/admin/parks/${id}`, { ...form, closure: 'gone' })).body, /Closure must be closed, partial or blank/);
+  await admin.post(`/admin/parks/${id}`, { ...form, closure: '', closure_note: 'The playground is closed.' });
+  assert.deepEqual(db.prepare('SELECT closure, closure_note FROM parks WHERE id = ?').get(id), { closure: null, closure_note: null });
+});

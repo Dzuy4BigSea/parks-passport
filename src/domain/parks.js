@@ -40,7 +40,7 @@ export function listParks(db, { cityId = null, q = '', categories = [], near = n
     where.push('EXISTS (SELECT 1 FROM park_categories pc WHERE pc.park_id = p.id AND pc.category = ?)');
     params.push(c);
   }
-  const parks = db.prepare(`SELECT p.id, p.city_id, p.slug, p.name, p.address, p.lat, p.lng, ${CITY_KEY} FROM parks p
+  const parks = db.prepare(`SELECT p.id, p.city_id, p.slug, p.name, p.address, p.lat, p.lng, p.closure, ${CITY_KEY} FROM parks p
     WHERE ${where.join(' AND ')} ORDER BY p.name COLLATE NOCASE`).all(...params);
 
   let result = withCategories(db, parks);

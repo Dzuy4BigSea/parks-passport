@@ -5,9 +5,11 @@ export const PARK_CSV_COLUMNS = [
   'slug', 'name', 'address', 'phone', 'lat', 'lng', 'checkin_radius_m',
   'categories', 'city_url', 'needs_pin',
 ];
-// Optional: who runs the park when it isn't the city's own agency ("Pinellas County"). A file
-// without this column leaves it as it is.
-export const OPTIONAL_PARK_CSV_COLUMNS = ['managed_by'];
+// Optional: who runs the park when it isn't the city's own agency ("Pinellas County"), and whether
+// it's closed or partly closed (e.g. after a storm) with a short note. A file without a column leaves
+// that value as it is; a blank value clears it.
+export const OPTIONAL_PARK_CSV_COLUMNS = ['managed_by', 'closure', 'closure_note'];
+export const CLOSURES = { closed: 'Closed', partial: 'Partly closed' };
 
 // Rough box around the City of St. Petersburg (also in seed/cities/st-pete/city.json). Each city's
 // own bounds reject coordinates outside it; the St. Pete scraper uses this copy.
@@ -53,12 +55,18 @@ export function validateParkRow(r, city = { name: 'St. Petersburg', bounds: ST_P
 
   const managedBy = r.managed_by === undefined ? undefined : String(r.managed_by).replace(/\s+/g, ' ').trim() || null;
   if (managedBy && managedBy.length > 80) return { error: 'managed_by is longer than 80 characters' };
+  const closure = r.closure === undefined ? undefined : String(r.closure).trim().toLowerCase() || null;
+  if (closure && !Object.hasOwn(CLOSURES, closure)) return { error: 'closure must be closed, partial or blank' };
+  const closureNote = r.closure_note === undefined ? undefined : String(r.closure_note).replace(/\s+/g, ' ').trim() || null;
+  if (closureNote && closureNote.length > 200) return { error: 'closure_note is longer than 200 characters' };
 
   return {
     park: {
       slug, name, address: (r.address || '').trim(), phone: (r.phone || '').trim(),
       lat, lng, checkin_radius_m: radius, city_url: cityUrl, needs_pin: needsPin ? 1 : 0, categories,
       ...(managedBy === undefined ? {} : { managed_by: managedBy }),
+      ...(closure === undefined ? {} : { closure }),
+      ...(closureNote === undefined ? {} : { closure_note: closureNote }),
     },
   };
 }
@@ -87,9 +95,9 @@ export function importParksCsv(db, csvText, { now = () => new Date(), cityId = n
   const findBySlug = db.prepare('SELECT * FROM parks WHERE city_id = ? AND slug = ?');
   const catsFor = db.prepare('SELECT category FROM park_categories WHERE park_id = ? ORDER BY category').pluck();
   const insert = db.prepare(`INSERT INTO parks
-    (city_id, slug, name, address, phone, lat, lng, checkin_radius_m, city_url, needs_pin, managed_by, active, created_at, updated_at)
-    VALUES (@city_id, @slug, @name, @address, @phone, @lat, @lng, @checkin_radius_m, @city_url, @needs_pin, @managed_by, 1, @ts, @ts)`);
-  const setManager = db.prepare('UPDATE parks SET managed_by = ?, updated_at = ? WHERE id = ?');
+    (city_id, slug, name, address, phone, lat, lng, checkin_radius_m, city_url, needs_pin, managed_by, closure, closure_note, active, created_at, updated_at)
+    VALUES (@city_id, @slug, @name, @address, @phone, @lat, @lng, @checkin_radius_m, @city_url, @needs_pin, @managed_by, @closure, @closure_note, 1, @ts, @ts)`);
+  const setOptional = Object.fromEntries(OPTIONAL_PARK_CSV_COLUMNS.map((c) => [c, db.prepare(`UPDATE parks SET ${c} = ?, updated_at = ? WHERE id = ?`)]));
   const update = db.prepare(`UPDATE parks SET name=@name, address=@address, phone=@phone, lat=@lat, lng=@lng,
     checkin_radius_m=@checkin_radius_m, city_url=@city_url, needs_pin=@needs_pin, updated_at=@ts WHERE id=@id`);
   const clearCats = db.prepare('DELETE FROM park_categories WHERE park_id = ?');
@@ -109,17 +117,17 @@ export function importParksCsv(db, csvText, { now = () => new Date(), cityId = n
       const existing = findBySlug.get(city.id, park.slug);
       const cats = [...park.categories].sort();
       if (!existing) {
-        const { lastInsertRowid } = insert.run({ managed_by: null, ...park, city_id: city.id, ts });
+        const { lastInsertRowid } = insert.run({ managed_by: null, closure: null, closure_note: null, ...park, city_id: city.id, ts });
         for (const c of cats) addCat.run(lastInsertRowid, c);
         result.added++;
         return;
       }
-      // managed_by changes only when the file has the column.
-      const sameManager = park.managed_by === undefined || existing.managed_by === park.managed_by;
+      // The optional columns change only when the file has them.
+      const changedOptional = OPTIONAL_PARK_CSV_COLUMNS.filter((c) => park[c] !== undefined && existing[c] !== park[c]);
       const same = fields.every((f) => existing[f] === park[f]) &&
         JSON.stringify(catsFor.all(existing.id)) === JSON.stringify(cats);
-      if (same && sameManager) { result.unchanged++; return; }
-      if (!sameManager) setManager.run(park.managed_by, ts, existing.id);
+      if (same && !changedOptional.length) { result.unchanged++; return; }
+      for (const c of changedOptional) setOptional[c].run(park[c], ts, existing.id);
       if (same) { result.updated++; return; }
       update.run({ ...park, id: existing.id, ts });
       clearCats.run(existing.id);

@@ -7,6 +7,7 @@ import { motifForPark, areaForPark } from '../../domain/city.js';
 import { motifIcon } from '../motif.js';
 import { ICONS } from '../icons.js';
 import { saveButton } from '../save-button.js';
+import { CLOSURES } from '../../domain/csv-import.js';
 
 // Explore page: a property-search style list + map. Cards are "postcards": a member's public
 // photo in duotone when there is one, otherwise a risograph-style print of the park's motif.
@@ -61,6 +62,7 @@ export function postcard(p, i, { theme, stamped, stampDates, near, selected, ext
       : html`<p class="stamp-badge unstamped">Not visited yet</p>`) : ''}
     ${near && p.distance_m != null ? html`<p class="distance">${formatMiles(p.distance_m)} away</p>` : ''}
     ${p.address ? html`<p class="address">${p.address}</p>` : ''}
+    ${CLOSURES[p.closure] ? html`<p class="closure-tag is-${p.closure}"><span aria-hidden="true">⚠ </span>${CLOSURES[p.closure]}</p>` : ''}
     ${palFaces(palsHere?.get(p.id))}
     ${tags(p.categories, selected)}
     <div class="pc-foot">${ex.rating ? html`<span class="pc-rating"><span aria-hidden="true">★</span> ${ex.rating.average.toFixed(1)}<span class="visually-hidden"> out of 5,</span> <span class="muted">(${ex.rating.count})</span></span>` : html`<span class="muted">No ratings yet</span>`}

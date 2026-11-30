@@ -490,6 +490,13 @@ Done when:
       `managed_by` (county and state parks inside another pack: "Pinellas County", "Florida State
       Parks"), else the pack's `copy.manager`, else its `copy.official`. Only on the park page. In a park
       CSV the column is optional: missing leaves the value alone, blank clears it.
+- [ ] **Closed parks:** a park can be marked closed or partly closed (e.g. after a storm) with a
+      short note (up to 200 characters). Its card in the park list shows a small "Closed" or "Partly
+      closed" tag; its page shows the note and links to the city's page for the latest. Admins set
+      it in the park form or with optional `closure` (`closed`, `partial` or blank) and
+      `closure_note` CSV columns (missing leaves it alone, blank clears it). Stamps, badges and the
+      park count are unaffected. Asheville's six parks with Tropical Storm Helene alerts on the
+      City's pages ship marked.
 - [ ] **URLs:** a city's pages live under its key: `/<city>` (landing or dashboard),
       `/<city>/parks`, `/<city>/parks/:slug` (and its stamp, photo, rating and activity forms) and
       `/<city>/passport`. Park slugs are unique per city. An unknown city, or a slug that isn't in

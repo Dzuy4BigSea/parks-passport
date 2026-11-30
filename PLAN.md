@@ -576,3 +576,15 @@ city order and count), and Tampa's pages at 375 px.
   it doesn't take Asheville's nearest-city suggestion). Jean Webb is already Asheville's.
 
 Checks: `test/unit/cities.test.js` (packs valid, import with no rejected rows, counts).
+
+### M45 — Closed and partly closed parks (Flow 14)
+- Migration 036 (`parks.closure`, `parks.closure_note`; marks the six Asheville parks whose City pages
+  carry Tropical Storm Helene alerts: French Broad River Park closed; Carrier, Recreation and
+  Azalea Parks, French Broad River Greenway and Richmond Hill Park partly closed). Optional
+  `closure` / `closure_note` CSV columns (Asheville's `parks.csv` carries them), an "Open or closed"
+  choice in the admin park form, a tag on the park's card and a note on its page.
+- `scripts/seed-asheville.js` keeps the closures already in the file and prints each page's
+  "Alerts" to check them by hand. Buncombe County's GIS layer has no status, and its site blocks bots.
+
+Checks: `test/unit/cities.test.js` (cards, page, migration, CSV), `test/unit/admin.test.js` (the
+form), and the cards and park page at 375 px with axe.
