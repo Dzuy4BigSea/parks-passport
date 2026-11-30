@@ -1964,3 +1964,6 @@ svg.gary-art { height: auto; }
 .feed-item:has(.reactions) { display: grid; grid-template-columns: auto 1fr; column-gap: 0.75rem; }
 .feed-item .reactions { grid-column: 2; }
 .feed-item:has(.reactions) > :first-child { grid-row: span 2; }
+
+/* Who runs a park (city, county or state): a quiet reference on the park page. */
+.park-manager { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--muted); }

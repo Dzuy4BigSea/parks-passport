@@ -1,0 +1,111 @@
+{
+  "key": "tampa",
+  "name": "Tampa",
+  "tagline": "Cigar City",
+  "sort": 11,
+  "listed": true,
+  "time_zone": "America/New_York",
+  "bounds": {
+    "minLat": 27.84,
+    "maxLat": 28.17,
+    "minLng": -82.64,
+    "maxLng": -82.3,
+    "center": {
+      "lat": 27.9506,
+      "lng": -82.4572
+    }
+  },
+  "copy": {
+    "short": "Tampa",
+    "place": "Tampa, Florida",
+    "official": "the City of Tampa",
+    "gary": "I've been wandering Tampa parks and I still find something new on most visits, like a sunset stroll on the Riverwalk or the dog park at Curtis Hixon.",
+    "description": "Check in at every Tampa, Florida park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
+    "search_examples": "Curtis Hixon, Al Lopez, Ballast Point…",
+    "made_for": "Tampa, the Cigar City"
+  },
+  "accent": "#C8102E",
+  "accent_2": "#2E86AB",
+  "areas": [
+    {
+      "slug": "downtown",
+      "name": "Downtown & the Channel District",
+      "lat": 27.948,
+      "lng": -82.457
+    },
+    {
+      "slug": "south-tampa",
+      "name": "South Tampa",
+      "lat": 27.9,
+      "lng": -82.5
+    },
+    {
+      "slug": "westshore",
+      "name": "Westshore",
+      "lat": 27.95,
+      "lng": -82.535
+    },
+    {
+      "slug": "west-tampa",
+      "name": "West Tampa",
+      "lat": 27.968,
+      "lng": -82.483
+    },
+    {
+      "slug": "ybor-east",
+      "name": "Ybor & East Tampa",
+      "lat": 27.968,
+      "lng": -82.42
+    },
+    {
+      "slug": "seminole-heights",
+      "name": "Seminole Heights & Sulphur Springs",
+      "lat": 28.005,
+      "lng": -82.46
+    },
+    {
+      "slug": "north",
+      "name": "North Tampa & New Tampa",
+      "lat": 28.09,
+      "lng": -82.38
+    }
+  ],
+  "motifs": [
+    {
+      "slug": "riverwalk",
+      "name": "The Riverwalk",
+      "blurb": "The Tampa Riverwalk runs about 2.6 miles along the Hillsborough River, linking downtown’s parks, museums and restaurants.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 34c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/><path d=\"M4 40c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/><path d=\"M4 28h40\"/><path d=\"M10 28V16M10 16c-3 0-5 2-5 4M10 16c3 0 5 2 5 4\"/><path d=\"M34 28V12M34 12c-3 0-5 2-5 4M34 12c3 0 5 2 5 4\"/><circle cx=\"22\" cy=\"22\" r=\"3\"/></svg>"
+    },
+    {
+      "slug": "minarets",
+      "name": "The minarets",
+      "blurb": "The silver minarets of Plant Hall, built in 1891 as the Tampa Bay Hotel, still rise over the University of Tampa beside the river.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M6 42h36\"/><path d=\"M10 42V26h28v16\"/><path d=\"M14 26v-8c0-3 2-5 4-5s4 2 4 5v8\"/><path d=\"M26 26v-8c0-3 2-5 4-5s4 2 4 5v8\"/><path d=\"M18 13V9M30 13V9\"/><circle cx=\"18\" cy=\"7\" r=\"1.5\"/><circle cx=\"30\" cy=\"7\" r=\"1.5\"/><path d=\"M22 42v-8h4v8\"/></svg>"
+    },
+    {
+      "slug": "cigar-city",
+      "name": "Cigar City",
+      "blurb": "Ybor City’s cigar factories, where Cuban, Spanish and Italian immigrants rolled cigars by hand, made Tampa famous as the Cigar City.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M6 30h30l4-4H10z\"/><path d=\"M6 30c-2 0-2-4 0-4\"/><path d=\"M36 30l4-4\"/><path d=\"M12 26v4M18 26v4\"/><path d=\"M40 20c2-3 0-6 2-9M36 20c2-3 0-6 2-9\"/><path d=\"M6 38h36\"/></svg>"
+    },
+    {
+      "slug": "gasparilla",
+      "name": "Gasparilla",
+      "blurb": "Every January a fully rigged pirate ship sails into downtown for Gasparilla, the city’s pirate festival and parade.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M6 34h36l-5 8H11z\"/><path d=\"M24 34V6\"/><path d=\"M24 8l12 4-12 4\"/><path d=\"M24 18l-12 12h12\"/><path d=\"M24 20l10 12H24\"/><circle cx=\"30\" cy=\"12\" r=\"1\"/></svg>"
+    },
+    {
+      "slug": "bayshore",
+      "name": "Bayshore Boulevard",
+      "blurb": "Bayshore Boulevard’s waterfront sidewalk runs about 4.5 miles along Hillsborough Bay, often called one of the longest in the world.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 36c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/><path d=\"M4 28h40\"/><path d=\"M8 28v-3h2v3M18 28v-3h2v3M28 28v-3h2v3M38 28v-3h2v3\"/><path d=\"M4 22h40\"/><circle cx=\"36\" cy=\"10\" r=\"4\"/><path d=\"M14 16l2-6 2 6\"/></svg>"
+    },
+    {
+      "slug": "ybor-chickens",
+      "name": "The Ybor chickens",
+      "blurb": "Wild chickens strut the streets of Ybor City, where they’re a protected and much-loved part of the neighborhood.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M14 34c0-8 5-14 12-14 3 0 5 1 6 3l6-2-3 5c1 6-4 10-11 10-4 0-7-1-10-2z\"/><path d=\"M32 20c0-3 1-6 3-8 1 2 1 4 0 6\"/><path d=\"M14 34c-3-2-6-6-5-11 3 2 5 5 5 11z\"/><path d=\"M22 36v6M28 36v6M20 42h4M26 42h4\"/><circle cx=\"34\" cy=\"22\" r=\"1\"/></svg>"
+    }
+  ]
+}

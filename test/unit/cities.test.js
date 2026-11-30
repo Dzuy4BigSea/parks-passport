@@ -34,7 +34,7 @@ async function member(app, email = 'sam@example.com') {
 
 test('city packs: every pack is valid, keys are free, parks are inside the city, motifs pass the sanitizer', () => {
   const keys = cityPackKeys();
-  assert.ok(['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks'].every((k) => keys.includes(k)));
+  assert.ok(['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe'].every((k) => keys.includes(k)));
   for (const key of keys) {
     const pack = JSON.parse(fs.readFileSync(path.join(CITIES_DIR, key, 'city.json'), 'utf8'));
     assert.equal(pack.key, key);
@@ -60,9 +60,12 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
   assert.equal(count('SELECT COUNT(*) FROM parks WHERE city_id = ?', wm.id), 25);
   assert.equal(count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, 'st-pete').id), 111); // 102 city parks + 7 Pinellas County parks + 2 state parks inside St. Pete
   assert.deepEqual(listCities(db).map((c) => c.key), // by sort
-    ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks']);
+    ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe']);
   const parksIn = (key) => count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, key).id);
-  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks'].map(parksIn), [68, 10, 10, 75, 166, 10, 88, 12, 166]);
+  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8]); // Asheville: 68 + 9 Buncombe County parks
+  // A county pack's center sits by its own parks, so it never takes a city's nearest-city suggestion.
+  assert.equal(nearestCity(db, { lat: 35.625, lng: -82.553 }).city.key, 'asheville'); // North Asheville
+  assert.equal(nearestCity(db, { lat: 35.74, lng: -82.56 }).city.key, 'buncombe'); // North Buncombe
   assert.equal(cityByKey(db, 'indianapolis').time_zone, 'America/Indianapolis');
   db.prepare("UPDATE city_themes SET tagline = 'Edited', copy = '{}' WHERE key = 'westminster'").run();
   const again = seedCities(db);
@@ -428,4 +431,26 @@ test('every park in every pack (and its extra park files) imports: no rejected r
   assert.deepEqual(inPack('clearwater').sort(), ['caladesi-island-state-park', 'honeymoon-island-state-park']);
   assert.deepEqual(inPack('st-pete').sort(), ['egmont-key-state-park', 'skyway-fishing-pier-state-park']);
   assert.ok(inPack('florida-state-parks').includes('ichetucknee-springs-state-park'));
+});
+
+test('a park page says who runs the park: the city, the county or the state', async () => {
+  const { app, db } = citiesApp();
+  const c = client(app);
+  const manager = async (url) => ((await c.get(url)).body.match(/<p class="park-manager">Managed by ([^<]+)<\/p>/) || [])[1];
+  assert.equal(await manager('/st-pete/parks/abercrombie-park'), 'the City of St. Petersburg');
+  assert.equal(await manager('/st-pete/parks/fort-de-soto-park'), 'Pinellas County');
+  assert.equal(await manager('/clearwater/parks/honeymoon-island-state-park'), 'Florida State Parks');
+  assert.equal(await manager('/pinellas/parks/fred-howard-park'), 'Pinellas County');
+  assert.equal(await manager('/florida-state-parks/parks/ichetucknee-springs-state-park'), 'Florida State Parks');
+
+  // Production imported the county and state parks before the column existed: the migration fills it in.
+  db.prepare('UPDATE parks SET managed_by = NULL').run();
+  const sql = fs.readFileSync(path.join(import.meta.dirname, '../../src/db/migrations/035_park_managed_by.sql'), 'utf8');
+  db.exec(sql.split('\n').filter((l) => !/^ALTER TABLE/.test(l)).join('\n'));
+  const by = (slug) => db.prepare('SELECT managed_by FROM parks WHERE slug = ?').pluck().get(slug);
+  assert.equal(by('fort-de-soto-park'), 'Pinellas County');
+  assert.equal(by('honeymoon-island-state-park'), 'Florida State Parks');
+  assert.equal(by('anclote-key-preserve-state-park'), 'Florida State Parks');
+  assert.equal(by('fred-howard-park'), null); // the county pack's own parks: its manager
+  assert.equal(by('abercrombie-park'), null);
 });

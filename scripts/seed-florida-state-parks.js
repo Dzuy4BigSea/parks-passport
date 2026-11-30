@@ -29,6 +29,9 @@ const OPEN = new Set(['Open-Fee Required', 'Open-No Fee Required']);
 // Units that aren't a place of their own: a river camp on the Suwannee River Wilderness Trail,
 // and a memorial next to Orman House (one stamp per place).
 const SKIP = new Set(['andersons-landing', 'three-servicemen-memorial']);
+// Inside a city pack's area but already live in this pack: moving a live park between packs needs a
+// data migration (its stamps, photos and ratings), so it stays here.
+const STAY_IN_STATE_PACK = new Set(['ybor-city-museum-state-park']);
 // Where visitors actually go, when the data's pin is elsewhere in a big park (published coordinates
 // of the lighthouse or fort), or a pin from the address (the visitor center).
 const PINS = {
@@ -136,7 +139,7 @@ async function main() {
     }
     if (PINS[slug]) { pin = PINS[slug]; via = 'set by hand'; }
     if (!pin || !inBounds(FLORIDA, pin)) { console.warn(`  ! ${slug}: no pin`); pin = null; }
-    const pack = pin ? packFor(pin, all) : null;
+    const pack = pin && !STAY_IN_STATE_PACK.has(slug) ? packFor(pin, all) : null;
     // A duplicate of a park the pack already has, or of one this run already placed in the same pack.
     const placed = (out.get(pack?.key || STATE_KEY) || []).map((r) => ({ slug: r.slug, name: r.name, lat: +r.lat, lng: +r.lng }));
     const dupe = pin && [...(pack?.parks || []), ...placed].find((x) => x.slug === slug || distanceMeters(pin, x) <= DUPLICATE_M);
@@ -146,7 +149,7 @@ async function main() {
     const row = {
       slug, name, address: address && /,\s*FL\b/.test(address) ? decode(address) : `${u.COUNTY} County, FL`, phone: PHONE,
       lat: fixed(pin?.lat), lng: fixed(pin?.lng), checkin_radius_m: String(RADIUS_M[slug] || radiusFor(u.ACREAGE || 0, name)),
-      categories: categoriesFor(f, name).join('|'), // Our parks need an https link: the park page, else the parks list (one unit links a private camp over http).
+      categories: categoriesFor(f, name).join('|'), ...(key === STATE_KEY ? {} : { managed_by: 'Florida State Parks' }), // Our parks need an https link: the park page, else the parks list (one unit links a private camp over http).
       city_url: /^https:\/\/www\.floridastateparks\.org\//.test(u.URL || '') ? u.URL : 'https://www.floridastateparks.org/parks-and-trails', needs_pin: pin ? '0' : '1',
     };
     out.set(key, [...(out.get(key) || []), row]);
@@ -156,7 +159,7 @@ async function main() {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const seen = new Set();
     const unique = rows.filter((r) => !seen.has(r.slug) && seen.add(r.slug)).sort((a, b) => a.slug.localeCompare(b.slug));
-    fs.writeFileSync(file, stringifyCsv(PARK_CSV_COLUMNS, unique));
+    fs.writeFileSync(file, stringifyCsv(key === STATE_KEY ? PARK_CSV_COLUMNS : [...PARK_CSV_COLUMNS, 'managed_by'], unique));
     console.log(`Wrote ${unique.length} rows to ${path.relative(process.cwd(), file)}`);
   }
 }

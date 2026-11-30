@@ -549,3 +549,30 @@ Checks: `test/unit/reactions.test.js` (toggle, counts and mine; pals only, what 
 your own; one grouped notification; removed with the item and the pal link; badges need their
 owner) and `test/e2e/reactions.spec.js` (react in place, take back, the owner's notification;
 axe clean at 375 px).
+
+### M42 — "Managed by" on the park page (Flow 14)
+- Migration 035 (`parks.managed_by`, filled in for the county and state parks already imported),
+  an optional `managed_by` CSV column (extra park files carry it), `copy.manager` in a pack
+  (Florida State Parks), and a quiet "Managed by …" line under the address on the park page.
+
+Checks: `test/unit/cities.test.js` (city, county and state parks, and the migration's fill-in), the
+park page in the e2e suite.
+
+### M43 — Tampa, FL city pack (Flow 14)
+- `seed/cities/tampa/` (135 places from the City's Parks Finder ArcGIS layer: parks, beaches,
+  trails, sports complexes, gardens and a historic site; recreation centers, pools, golf courses,
+  cemeteries, marinas, museums and the zoo left out), `public/og/tampa.jpg`, `scripts/seed-tampa.js`.
+- Ybor City Museum State Park, inside Tampa's area, stays in the live Florida State Parks pack:
+  moving a live park between packs needs a data migration (stamps, photos and ratings).
+
+Checks: `test/unit/cities.test.js` (pack valid, inside its bounds, imports with no rejected rows,
+city order and count), and Tampa's pages at 375 px.
+
+### M44 — Buncombe County, NC parks (Flow 14)
+- `scripts/seed-buncombe.js`: the county's "Parks And Rec Points" GIS layer (buncombenc.gov blocks
+  bots). County parks only (no schools, pools, centers, golf, or City of Asheville parks it shares).
+  Inside Asheville's area: `asheville/buncombe-county-parks.csv` (9 with Bent Creek Community Park, "Managed by Buncombe County");
+  the other 8 make the Buncombe County pack (`seed/cities/buncombe/`, its center by its own parks so
+  it doesn't take Asheville's nearest-city suggestion). Jean Webb is already Asheville's.
+
+Checks: `test/unit/cities.test.js` (packs valid, import with no rejected rows, counts).

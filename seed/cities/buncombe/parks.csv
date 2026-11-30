@@ -1,0 +1,9 @@
+slug,name,address,phone,lat,lng,checkin_radius_m,categories,city_url,needs_pin
+alexander-river-park,Alexander River Park,"85 Panther Branch Rd, Buncombe County, NC",(828) 250-4260,35.719376,-82.636103,,picnic-shelter|trails|water-access,https://www.buncombenc.gov/346/Parks-Sports-Facilities,0
+cane-creek-park,Cane Creek Park,"590 Lower Brush Creek Road, Buncombe County, NC",(828) 250-4260,35.483660,-82.435971,,ball-fields|picnic-shelter|playground|pool|restrooms|tennis,https://www.buncombenc.gov/346/Parks-Sports-Facilities,0
+charles-d-owen-park,Charles D. Owen Park,"895 Warren Wilson College Rd, Buncombe County, NC",(828) 250-4260,35.609959,-82.427679,,ball-fields|basketball|picnic-shelter|playground|restrooms,https://www.buncombenc.gov/346/Parks-Sports-Facilities,0
+hominy-valley-park,Hominy Valley Park,"25 Twin Lakes Rd, Buncombe County, NC",(828) 250-4260,35.528903,-82.668017,,ball-fields|basketball|picnic-shelter|playground|pool|restrooms|tennis,https://www.buncombenc.gov/346/Parks-Sports-Facilities,0
+karpen-fields,Karpen Fields,"207 Reems Creek Rd, Buncombe County, NC",(828) 250-4260,35.687427,-82.552702,,ball-fields|trails|water-access,https://www.buncombenc.gov/346/Parks-Sports-Facilities,0
+ledges-river-park,Ledges River Park,"1080 Old Marshall Highway, Buncombe County, NC",(828) 250-4260,35.684624,-82.617144,,picnic-shelter|water-access,https://www.buncombenc.gov/346/Parks-Sports-Facilities,0
+north-buncombe-park,North Buncombe Park,"892 Clark's Chapel Road, Buncombe County, NC",(828) 250-4260,35.739901,-82.561027,,ball-fields|picnic-shelter|playground|tennis|trails,https://www.buncombenc.gov/346/Parks-Sports-Facilities,0
+walnut-island-river-park,Walnut Island River Park,"3042 Old Marshall Highway, Buncombe County, NC",(828) 250-4260,35.733665,-82.657424,,picnic-shelter|water-access,https://www.buncombenc.gov/346/Parks-Sports-Facilities,0

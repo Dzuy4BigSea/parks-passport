@@ -36,6 +36,33 @@ test('Florida State Parks: 166 parks, the list and a park page are axe clean wit
   await expect(page.locator('.result-count')).toHaveText('166 parks');
 });
 
+test('Tampa: the landing page, 135 parks and a park page are axe clean with no sideways scroll at 375 px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const [url, heading] of [['/tampa', 'Your passport to Tampa parks'], ['/tampa/parks', 'Tampa parks'],
+    ['/tampa/parks/curtis-hixon-waterfront-park', 'Curtis Hixon Waterfront Park']]) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    await expectNoAxeViolations(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await expect(page.locator('.park-manager')).toHaveText('Managed by the City of Tampa');
+  await page.goto('/tampa/parks');
+  await expect(page.locator('.result-count')).toHaveText('135 parks');
+});
+
+test('Buncombe County: its pack and a county park inside Asheville say who runs them; axe clean at 375 px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/buncombe/parks');
+  await expect(page.locator('.result-count')).toHaveText('8 parks');
+  await expectNoAxeViolations(page);
+  await page.goto('/buncombe/parks/north-buncombe-park');
+  await expect(page.locator('.park-manager')).toHaveText('Managed by Buncombe County');
+  await page.goto('/asheville/parks/lake-julian-park');
+  await expect(page.locator('.park-manager')).toHaveText('Managed by Buncombe County');
+  await expectNoAxeViolations(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test.describe('at Sigler Park', () => {
   test.use({ geolocation: AT_SIGLER, permissions: ['geolocation'] });
 
