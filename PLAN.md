@@ -532,3 +532,13 @@ state parks land, counts), the e2e suite with St. Pete at 110 parks.
 
 Checks: `test/unit/cities.test.js` (city, county and state parks, and the migration's fill-in), the
 park page in the e2e suite.
+
+### M41 — Tampa, FL city pack (Flow 14)
+- `seed/cities/tampa/` (134 places from the City's Parks Finder ArcGIS layer: parks, beaches,
+  trails, sports complexes, gardens and a historic site; recreation centers, pools, golf courses,
+  cemeteries, marinas, museums and the zoo left out), `public/og/tampa.jpg`, `scripts/seed-tampa.js`.
+- Ybor City Museum State Park, inside Tampa's area, stays in the live Florida State Parks pack:
+  moving a live park between packs needs a data migration (stamps, photos and ratings).
+
+Checks: `test/unit/cities.test.js` (pack valid, inside its bounds, imports with no rejected rows,
+city order and count), and Tampa's pages at 375 px.
