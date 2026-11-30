@@ -47,7 +47,7 @@ export default async function parkRoutes(app) {
       .raw().all(req.user.id)) : null;
     return reply.page({ events, ...parksPage({
       parks, total: countActiveParks(db, city.id), q, selected, near, unvisited, stamped, stampDates,
-      extras: parkCardExtras(db, parks.map((p) => p.id)),
+      extras: parkCardExtras(db, parks.map((p) => p.id), { userId: req.user?.id }),
       categories: categoriesInUse(db, city.id), signedIn: Boolean(req.user), theme: city, palsHere, palsOnly, hasPals,
       saved, onlySaved, csrf: req.csrfToken(), back: req.url,
     }) });
