@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { makeApp, client, testClock } from './helpers.js';
 import { importParksCsv, PARK_CSV_COLUMNS } from '../../src/domain/csv-import.js';
 import { addMissingBadges, awardBadges } from '../../src/domain/badges/index.js';
-import { SEED_GROUP_BADGES_JSON } from '../../src/db/seed.js';
+import { SEED_GROUP_BADGES_JSON, SEED_TEAM_BADGES_JSON } from '../../src/db/seed.js';
 import { friendCodeFor } from '../../src/domain/pals.js';
 
 const PW = 'correct horse battery';
@@ -287,4 +287,78 @@ test('QA: accepting from a notification while in too many groups goes back to th
   const res = await cat.c.post(`/groups/invites/${groupId('Walkers')}/accept`, { from: 'notifications' });
   assert.equal(res.headers.location, '/notifications?done=group_full');
   assert.match((await cat.c.get(res.headers.location)).body, /as many groups as you can be/);
+});
+
+test('Admin › Groups: admins see every group and can edit, re-code, hand on, remove, stop a goal and end it', async () => {
+  const { db, people, groupId, code, members, kinds } = await world();
+  const { ana, ben, cat, boss } = people;
+  db.prepare('UPDATE users SET group_create_limit = 3 WHERE id = ?').run(ana.id);
+  await ana.c.post('/groups', { name: 'Run Club', emoji: '🏃', description: 'Saturday mornings.' });
+  await ana.c.post('/groups', { name: 'Book Walk', emoji: '📚' });
+  const id = groupId('Run Club');
+  db.prepare("UPDATE member_groups SET join_mode = 'open' WHERE id = ?").run(id);
+  for (const who of [ben, cat]) await who.c.post('/groups/join', { code: code('Run Club') });
+  assert.deepEqual(members('Run Club'), ['ana', 'ben', 'cat']);
+
+  // Admins only: a 404 for everyone else, the group's own members included.
+  for (const url of ['/admin/groups', `/admin/groups/${id}`]) assert.equal((await ana.c.get(url)).statusCode, 404);
+  assert.equal((await ana.c.post(`/admin/groups/${id}/end`)).statusCode, 404);
+  db.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').run(boss.id);
+  assert.match((await boss.c.get('/admin')).body, /2 groups/);
+  let page = (await boss.c.get('/admin/groups')).body;
+  assert.match(page, /Run Club/);
+  assert.match(page, /Book Walk/);
+  page = (await boss.c.get('/admin/groups?q=run')).body;
+  assert.match(page, /Run Club/);
+  assert.doesNotMatch(page, /Book Walk/);
+  assert.equal((await boss.c.get('/admin/groups/99999')).statusCode, 404);
+  page = (await boss.c.get(`/admin/groups/${id}`)).body;
+  for (const name of ['ana', 'ben', 'cat']) assert.match(page, new RegExp(`@${name}`));
+  assert.ok(!members('Run Club').includes('boss')); // looking doesn't make the admin a member
+  // Someone asking to join is listed by name; the member's own admin page lists their groups.
+  db.prepare("UPDATE member_groups SET join_mode = 'ask' WHERE id = ?").run(id);
+  await people.dee.c.post('/groups/join', { code: code('Run Club') });
+  db.prepare("UPDATE member_groups SET join_mode = 'open' WHERE id = ?").run(id);
+  assert.match((await boss.c.get(`/admin/groups/${id}`)).body, /Asking to join \(1\)[\s\S]*dee/);
+  page = (await boss.c.get(`/admin/users/${ana.id}/groups`)).body;
+  assert.match(page, /Their groups \(2\)/);
+  assert.match(page, /Run Club<\/a> <span class="flag">Owner/);
+
+  // Edit (the join mode stays the owner's), and a new code.
+  assert.equal((await boss.c.post(`/admin/groups/${id}`, { name: '', emoji: '🏃' })).statusCode, 422);
+  assert.equal((await boss.c.post(`/admin/groups/${id}`, { name: 'Running Club', emoji: '🏃', description: '' })).headers.location, `/admin/groups/${id}?done=saved`);
+  assert.deepEqual(db.prepare('SELECT name, description, join_mode FROM member_groups WHERE id = ?').get(id), { name: 'Running Club', description: '', join_mode: 'open' });
+  const old = code('Running Club');
+  await boss.c.post(`/admin/groups/${id}/code`);
+  assert.notEqual(code('Running Club'), old);
+
+  // Hand on, remove a member, remove the owner (the longest-standing member takes over).
+  assert.equal((await boss.c.post(`/admin/groups/${id}/members`, { user_id: String(boss.id), action: 'owner' })).statusCode, 404); // not a member
+  await boss.c.post(`/admin/groups/${id}/members`, { user_id: String(cat.id), action: 'owner' });
+  assert.equal(db.prepare('SELECT owner_id FROM member_groups WHERE id = ?').pluck().get(id), cat.id);
+  await boss.c.post(`/admin/groups/${id}/members`, { user_id: String(ben.id), action: 'remove' });
+  assert.deepEqual(members('Running Club'), ['ana', 'cat']);
+  await boss.c.post(`/admin/groups/${id}/members`, { user_id: String(cat.id), action: 'remove' });
+  assert.equal(db.prepare('SELECT owner_id FROM member_groups WHERE id = ?').pluck().get(id), ana.id);
+
+  // Stop a goal under way.
+  addMissingBadges(db, JSON.parse(fs.readFileSync(SEED_TEAM_BADGES_JSON, 'utf8')));
+  assert.equal((await boss.c.post(`/admin/groups/${id}/goal/stop`)).statusCode, 404); // none under way
+  assert.equal((await ana.c.post(`/groups/${id}/goal`, { template: 'kickoff' })).statusCode, 303);
+  assert.match((await boss.c.get(`/admin/groups/${id}`)).body, /10 check-ins together this week/);
+  assert.equal((await boss.c.post(`/admin/groups/${id}/goal/stop`)).headers.location, `/admin/groups/${id}?done=stopped`);
+  assert.match((await boss.c.get(`/admin/groups/${id}`)).body, /No goal under way/);
+
+  // Ending it tells every member, the owner too.
+  await ben.c.post('/groups/join', { code: code('Running Club') });
+  assert.equal((await boss.c.post(`/admin/groups/${id}/end`)).headers.location, '/admin/groups?done=ended');
+  assert.equal(groupId('Running Club'), undefined);
+  assert.ok(kinds('ana').includes('group_ended'));
+  assert.ok(kinds('ben').includes('group_ended'));
+
+  // Removing the last member ends the group.
+  const book = groupId('Book Walk');
+  assert.equal((await boss.c.post(`/admin/groups/${book}/members`, { user_id: String(ana.id), action: 'remove' })).headers.location, '/admin/groups?done=ended');
+  assert.equal(groupId('Book Walk'), undefined);
+  assert.equal(kinds('ana').filter((k) => k === 'group_ended').length, 2); // told this one ended too
 });

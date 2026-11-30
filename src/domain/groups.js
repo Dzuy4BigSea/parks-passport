@@ -201,10 +201,13 @@ export function transferOwnership(db, group, userId) {
   return true;
 }
 
-/** The owner ends the group. Members keep any badges it earned (M36), and hear it ended. */
-export function endGroup(db, group, { now = new Date() } = {}) {
+/**
+ * The owner (or an admin) ends the group. Members keep any badges it earned (M36), and hear it
+ * ended: everyone but the owner when the owner ends it, everyone when an admin does.
+ */
+export function endGroup(db, group, { now = new Date(), byAdmin = false } = {}) {
   db.transaction(() => {
-    for (const id of db.prepare('SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?').pluck().all(group.id, group.owner_id)) {
+    for (const id of db.prepare('SELECT user_id FROM group_members WHERE group_id = ? AND user_id IS NOT ?').pluck().all(group.id, byAdmin ? null : group.owner_id)) {
       notify(db, id, { kind: 'group_ended', text: `${group.name} has ended. Any badges you earned together are yours to keep.`, link: '/groups' }, { now });
     }
     db.prepare('DELETE FROM member_groups WHERE id = ?').run(group.id);
@@ -251,4 +254,34 @@ export function setGroupLimits(db, userId, { create, join }) {
   if (Object.keys(errors).length) return { errors };
   db.prepare('UPDATE users SET group_create_limit = ?, group_join_limit = ? WHERE id = ?').run(c.value, j.value, userId);
   return { ok: true };
+}
+
+/** Admin › Groups: every group (or those whose name has `q`), with its owner and member count. */
+export const allGroupsForAdmin = (db, { q = '' } = {}) => db.prepare(`SELECT g.*, u.display_name AS owner_name,
+    (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members,
+    (SELECT COUNT(*) FROM group_requests r WHERE r.group_id = g.id) AS requests
+  FROM member_groups g LEFT JOIN users u ON u.id = g.owner_id
+  WHERE instr(lower(g.name), lower(?)) > 0 ORDER BY g.name COLLATE NOCASE, g.id`).all(String(q).trim());
+
+/** Admin › Groups › one group, with its owner's name; null if there's no such group. */
+export const groupForAdmin = (db, groupId) => db.prepare(`SELECT g.*, u.display_name AS owner_name FROM member_groups g
+  LEFT JOIN users u ON u.id = g.owner_id WHERE g.id = ?`).get(groupId) || null;
+
+/** The groups a member is in, for Admin › Members › Groups. */
+export const groupsOfMember = (db, userId) => db.prepare(`SELECT g.id, g.name, g.emoji, (g.owner_id = ?) AS is_owner FROM group_members gm
+  JOIN member_groups g ON g.id = gm.group_id WHERE gm.user_id = ? ORDER BY g.name COLLATE NOCASE`).all(userId, userId);
+
+/**
+ * An admin takes someone out of a group. Taking out the owner hands the group on, as if they left;
+ * the last one out ends it, and they hear it ended. Returns 'removed' | 'ended' | null (they weren't in it).
+ */
+export function adminRemoveMember(db, group, userId, { now = new Date() } = {}) {
+  if (!isMember(db, group.id, userId)) return null;
+  const last = db.prepare('SELECT COUNT(*) FROM group_members WHERE group_id = ?').pluck().get(group.id) === 1;
+  if (last) {
+    endGroup(db, group, { now, byAdmin: true });
+    return 'ended';
+  }
+  leaveGroup(db, { id: userId }, group);
+  return 'removed';
 }

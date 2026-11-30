@@ -20,11 +20,15 @@ import { allActivities, badgeTargets, setActivityActive } from '../domain/activi
 import { isSuperAdmin, ideaById, badgePrefill, markBuilt } from '../domain/ideas.js';
 import { EMAIL_KINDS, COPY_FIELDS, emailCopy, saveEmailCopy, resetEmailCopy, isCustomized } from '../domain/email-copy.js';
 import {
-  adminCity, adminEmail, adminEmailMessage, adminGroupLimits, adminHome, adminParks, adminParkForm, adminImport, adminBadges, adminBadgeForm, adminModeration, adminUsers,
+  adminCity, adminEmail, adminEmailMessage, adminGroupLimits, adminGroups, adminGroup, adminHome, adminParks, adminParkForm, adminImport, adminBadges, adminBadgeForm, adminModeration, adminUsers,
   adminActivities, adminStats, adminGiveBadge,
 } from '../views/pages/admin.js';
 import { grantBadge, grantBadgeToMany, takeBackGrant } from '../domain/badges/index.js';
-import { groupAllowance, setGroupLimits } from '../domain/groups.js';
+import {
+  groupAllowance, setGroupLimits, allGroupsForAdmin, groupForAdmin, groupsOfMember, memberBoard, requestsFor, updateGroup, regenerateGroupCode,
+  transferOwnership, adminRemoveMember, endGroup,
+} from '../domain/groups.js';
+import { currentGoal, goalProgress, stopGoal } from '../domain/group-goals.js';
 import { adminStats as computeStats } from '../domain/stats.js';
 
 const MAX_CSV_BYTES = 1024 * 1024;
@@ -143,6 +147,7 @@ export default async function adminRoutes(app) {
         badges: one('SELECT COUNT(*) FROM badges'),
         shared: one("SELECT (SELECT COUNT(*) FROM photos WHERE visibility != 'private') + (SELECT COUNT(*) FROM ratings WHERE visibility != 'private' AND comment != '')"),
         users: one('SELECT COUNT(*) FROM users'),
+        groups: one('SELECT COUNT(*) FROM member_groups'),
         admins: one('SELECT COUNT(*) FROM users WHERE is_admin = 1'),
         newIdeas: one("SELECT COUNT(*) FROM badge_ideas WHERE status = 'new'"),
         openFeedback: one('SELECT COUNT(*) FROM feedback WHERE done_at IS NULL'),
@@ -377,7 +382,7 @@ export default async function adminRoutes(app) {
       return reply.redirect(`/admin/users/${member.id}/badges?done=given`, 303);
     });
     // A member's group limits (SPEC Flow 23).
-    const limitsView = (req, member, extra = {}) => adminGroupLimits({ member: db.prepare('SELECT * FROM users WHERE id = ?').get(member.id), allowance: groupAllowance(db, member), csrf: req.csrfToken(), ...extra });
+    const limitsView = (req, member, extra = {}) => adminGroupLimits({ member: db.prepare('SELECT * FROM users WHERE id = ?').get(member.id), allowance: groupAllowance(db, member), groups: groupsOfMember(db, member.id), csrf: req.csrfToken(), ...extra });
     r.get('/users/:id/groups', async (req, reply) => {
       const member = memberOf(req);
       if (!member) return reply.callNotFound();
@@ -389,6 +394,67 @@ export default async function adminRoutes(app) {
       const result = setGroupLimits(db, member.id, { create: req.body.group_create_limit, join: req.body.group_join_limit });
       if (result.errors) return reply.code(422).page(limitsView(req, member, { errors: result.errors, values: req.body }));
       return reply.redirect(`/admin/users/${member.id}/groups?done=saved`, 303);
+    });
+
+    // Groups (SPEC Flow 23): every group, and what an owner can do, for any group.
+    r.get('/groups', async (req, reply) => {
+      const q = String(req.query.q ?? '').slice(0, 40);
+      return reply.page(adminGroups({ groups: allGroupsForAdmin(db, { q }), q, notice: req.query.done === 'ended' ? 'The group has ended. Its members were told.' : null }));
+    });
+    const adminGroupOf = (req) => (/^\d{1,12}$/.test(req.params.id) ? groupForAdmin(db, Number(req.params.id)) : null);
+    const GROUP_DONE = {
+      saved: 'Saved.', code: 'New code made. The old code and link no longer work.', owner: 'They run the group now.',
+      removed: 'Removed from the group.', stopped: 'Goal stopped.',
+    };
+    const groupView = (req, group, extra = {}) => {
+      const goal = currentGoal(db, group.id, { now: now() });
+      return adminGroup({
+        group, csrf: req.csrfToken(), board: memberBoard(db, group.id), requests: requestsFor(db, group.id),
+        invites: db.prepare('SELECT COUNT(*) FROM group_invites WHERE group_id = ?').pluck().get(group.id),
+        goal: goal?.active ? { ...goal, total: goalProgress(db, goal).total } : null, baseUrl: app.config.baseUrl, ...extra,
+      });
+    };
+    r.get('/groups/:id', async (req, reply) => {
+      const group = adminGroupOf(req);
+      if (!group) return reply.callNotFound();
+      return reply.page(groupView(req, group, { notice: GROUP_DONE[req.query.done] || null }));
+    });
+    r.post('/groups/:id', async (req, reply) => {
+      const group = adminGroupOf(req);
+      if (!group) return reply.callNotFound();
+      const form = { name: String(req.body.name ?? '').slice(0, 200), emoji: String(req.body.emoji ?? '').slice(0, 20), description: String(req.body.description ?? '').slice(0, 400) };
+      const result = updateGroup(db, group, { ...form, join_mode: group.join_mode });
+      if (result.errors) return reply.code(422).page(groupView(req, group, { errors: result.errors, values: result.values }));
+      return reply.redirect(`/admin/groups/${group.id}?done=saved`, 303);
+    });
+    r.post('/groups/:id/code', async (req, reply) => {
+      const group = adminGroupOf(req);
+      if (!group) return reply.callNotFound();
+      regenerateGroupCode(db, group.id);
+      return reply.redirect(`/admin/groups/${group.id}?done=code`, 303);
+    });
+    r.post('/groups/:id/members', async (req, reply) => {
+      const group = adminGroupOf(req);
+      const userId = /^\d{1,12}$/.test(String(req.body.user_id ?? '')) ? Number(req.body.user_id) : 0;
+      if (!group) return reply.callNotFound();
+      if (req.body.action === 'owner') {
+        if (!transferOwnership(db, group, userId)) return reply.callNotFound();
+        return reply.redirect(`/admin/groups/${group.id}?done=owner`, 303);
+      }
+      const result = adminRemoveMember(db, group, userId, { now: now() });
+      if (!result) return reply.callNotFound();
+      return reply.redirect(result === 'ended' ? '/admin/groups?done=ended' : `/admin/groups/${group.id}?done=removed`, 303);
+    });
+    r.post('/groups/:id/goal/stop', async (req, reply) => {
+      const group = adminGroupOf(req);
+      if (!group || !stopGoal(db, group.id, { now: now() })) return reply.callNotFound();
+      return reply.redirect(`/admin/groups/${group.id}?done=stopped`, 303);
+    });
+    r.post('/groups/:id/end', async (req, reply) => {
+      const group = adminGroupOf(req);
+      if (!group) return reply.callNotFound();
+      endGroup(db, group, { now: now(), byAdmin: true });
+      return reply.redirect('/admin/groups?done=ended', 303);
     });
     r.post('/users/:id/badges/:badgeId/delete', async (req, reply) => {
       const member = memberOf(req);

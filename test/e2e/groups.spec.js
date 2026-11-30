@@ -47,3 +47,31 @@ test('a Troop Leader starts a group; a friend asks with the code and is approved
   await expectNoAxeViolations(friend);
   expect(await friend.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('Admin › Groups lists every group; an admin opens one and removes a member; axe clean at 375 px', async ({ page }) => {
+  const admin = await signUp(page, { name: 'Ada Admin' });
+  const db = new Database(path.join(process.env.PP_E2E_DATA_DIR, 'app.db'));
+  db.prepare('UPDATE users SET is_admin = 1, group_create_limit = 3 WHERE email = ?').run(admin.email);
+  db.close();
+  await page.goto('/groups');
+  await page.getByLabel('Group name').fill('Harbor Walkers');
+  await page.getByRole('button', { name: 'Start the group' }).click();
+
+  await page.goto('/admin');
+  await page.getByRole('link', { name: /Groups/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Groups');
+  await expectNoAxeViolations(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Harbor Walkers' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Harbor Walkers');
+  await expectNoAxeViolations(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByLabel('Group name').fill('Harbor Walking Club');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved.');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Harbor Walking Club');
+  // The only member: removing them ends the group.
+  await page.getByRole('button', { name: 'Remove Ada Admin' }).click();
+  await expect(page.getByRole('status')).toContainText('The group has ended');
+  await expect(page.getByRole('link', { name: 'Harbor Walking Club' })).toHaveCount(0);
+});
