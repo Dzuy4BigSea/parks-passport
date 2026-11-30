@@ -34,7 +34,7 @@ test('a Troop Leader starts a group; a friend asks with the code and is approved
   await friend.goto('/groups');
   await friend.getByLabel('Group code').fill(code);
   await friend.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(friend.getByRole('status')).toHaveText('Asked. The owner will see your request.');
+  await expect(friend.getByRole('status')).toHaveText('Asked. The owner or a co-admin will see your request.');
 
   await page.reload();
   await page.getByRole('button', { name: 'Approve Finn Friend' }).click();

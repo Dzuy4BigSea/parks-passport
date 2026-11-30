@@ -137,13 +137,16 @@ export function joinWithCode(db, user, group, { now = new Date() } = {}) {
   return { asked: true };
 }
 
-/** Owner answers an "ask to join". Returns 'approved' | 'declined' | 'full' (kept: they're in too many groups) | null. */
-export function answerRequest(db, group, userId, approve, { now = new Date() } = {}) {
+/** The owner or a co-admin answers an "ask to join"; the other managers hear who joined. Returns 'approved' | 'declined' | 'full' (kept: they're in too many groups) | null. */
+export function answerRequest(db, group, userId, approve, { now = new Date(), by = null } = {}) {
   if (!db.prepare('SELECT 1 FROM group_requests WHERE group_id = ? AND user_id = ?').get(group.id, userId)) return null;
   if (approve && !roomFor(db, { id: userId })) return 'full';
   if (approve) {
     addMember(db, group.id, userId, now);
     notify(db, userId, { kind: 'group_joined', text: `You're in ${group.name}.`, link: `/groups/${group.id}` }, { now });
+    for (const id of managersOf(db, group.id)) {
+      if (id !== by && id !== userId) notify(db, id, { kind: 'group_joined', text: `{actor} joined ${group.name}.`, link: `/groups/${group.id}`, actorId: userId }, { now });
+    }
     return 'approved';
   }
   db.prepare('DELETE FROM group_requests WHERE group_id = ? AND user_id = ?').run(group.id, userId);
@@ -212,10 +215,17 @@ export function removeMember(db, group, userId) {
   return db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(group.id, userId).changes > 0;
 }
 
-/** The owner (or a site admin) makes a member a co-admin, or a co-admin a member again. */
+/**
+ * The owner (or a site admin) makes a member a co-admin, or a co-admin a member again.
+ * Returns 'changed' | 'same' (they already were) | null (not a member, or the owner).
+ */
 export function setMemberRole(db, group, userId, role) {
-  if (userId === group.owner_id || !['member', 'admin'].includes(role)) return false;
-  return db.prepare('UPDATE group_members SET role = ? WHERE group_id = ? AND user_id = ?').run(role, group.id, userId).changes > 0;
+  if (userId === group.owner_id || !['member', 'admin'].includes(role)) return null;
+  const now = db.prepare('SELECT role FROM group_members WHERE group_id = ? AND user_id = ?').pluck().get(group.id, userId);
+  if (!now) return null;
+  if (now === role) return 'same';
+  db.prepare('UPDATE group_members SET role = ? WHERE group_id = ? AND user_id = ?').run(role, group.id, userId);
+  return 'changed';
 }
 
 export function transferOwnership(db, group, userId) {
@@ -296,7 +306,7 @@ export const groupForAdmin = (db, groupId) => db.prepare(`SELECT g.*, u.display_
   LEFT JOIN users u ON u.id = g.owner_id WHERE g.id = ?`).get(groupId) || null;
 
 /** The groups a member is in, for Admin › Members › Groups. */
-export const groupsOfMember = (db, userId) => db.prepare(`SELECT g.id, g.name, g.emoji, (g.owner_id = ?) AS is_owner FROM group_members gm
+export const groupsOfMember = (db, userId) => db.prepare(`SELECT g.id, g.name, g.emoji, (g.owner_id = ?) AS is_owner, gm.role FROM group_members gm
   JOIN member_groups g ON g.id = gm.group_id WHERE gm.user_id = ? ORDER BY g.name COLLATE NOCASE`).all(userId, userId);
 
 /**

@@ -157,7 +157,7 @@ function membersForm({ csrf, group, board, me }) {
   if (!others.length) return '';
   const label = (m) => `${m.display_name}${m.id === group.owner_id ? ' (owner)' : m.role === 'admin' ? ' (co-admin)' : ''}`;
   return html`<section aria-labelledby="manage-h">
-<h2 id="manage-h">Members</h2>
+<h2 id="manage-h">Manage members</h2>
 <form method="post" action="/groups/${group.id}/members" class="card-form inline-fields">
   ${csrfField(csrf)}
   <div class="field"><label for="member">Member</label>
@@ -204,7 +204,7 @@ ${pals.length ? html`<form method="post" action="/groups/${group.id}/invite" cla
     <select id="pal" name="user_id">${pals.map((p) => html`<option value="${p.id}">${p.display_name}</option>`)}</select></div>
   <button type="submit" class="btn">Send invite</button>
 </form>` : ''}
-<p>Group code: <strong class="friend-code">${formatCode(group.code)}</strong>. ${group.join_mode === 'open' ? 'Anyone with it joins.' : 'People who use it ask first; the owner approves.'}</p>
+<p>Group code: <strong class="friend-code">${formatCode(group.code)}</strong>. ${group.join_mode === 'open' ? 'Anyone with it joins.' : 'People who use it ask first; the owner or a co-admin approves.'}</p>
 <p>Or share the link: <code class="share-link">${baseUrl}/groups/join/${group.code}</code></p>
 </section>
 
@@ -243,7 +243,7 @@ export function joinGroupPage({ csrf, group, user, state, here }) {
   const action = !user
     ? html`<p><a class="btn btn-primary" href="/signup?next=${encodeURIComponent(here)}">Create your passport</a> <a class="btn" href="/login?next=${encodeURIComponent(here)}">Log in</a></p>`
     : state === 'member' ? html`<p>You're in this group. <a href="/groups/${group.id}">Open it</a></p>`
-      : state === 'asked' ? html`<p>You've asked to join. The owner will see your request.</p>`
+      : state === 'asked' ? html`<p>You've asked to join. The owner or a co-admin will see your request.</p>`
         : html`<form method="post" action="${here}" class="card-form">${csrfField(csrf)}
   <p class="hint">${PRIVACY}</p>
   <button type="submit" class="btn btn-primary">${group.join_mode === 'open' ? 'Join the group' : 'Ask to join'}</button></form>`;

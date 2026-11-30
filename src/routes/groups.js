@@ -23,7 +23,7 @@ export default async function groupRoutes(app) {
     csrf: req.csrfToken(), groups: myGroups(db, req.user.id), invites: invitesFor(db, req.user.id), allowance: groupAllowance(db, req.user), ...extra,
   });
   const NOTICES = {
-    created: 'Your group is ready. Invite your Park Pals or share its code.', asked: 'Asked. The owner will see your request.',
+    created: 'Your group is ready. Invite your Park Pals or share its code.', asked: 'Asked. The owner or a co-admin will see your request.',
     joined: "You're in.", left: 'You left the group.', ended: 'The group has ended.', declined: 'Invite declined.',
   };
 
@@ -100,7 +100,8 @@ export default async function groupRoutes(app) {
   const GROUP_NOTICES = {
     created: NOTICES.created, joined: NOTICES.joined, invited: 'Invite sent. They’ll see it in their notifications.', saved: 'Saved.',
     code: 'New code made. The old code and link no longer work.', approved: 'Approved. They’re in.', declined: 'Request declined.',
-    removed: 'Removed from the group.', owner: 'They run the group now. You\u2019re a co-admin.', admin: 'They\u2019re a co-admin now.', member: 'They\u2019re no longer a co-admin.', goal: 'Goal set. Go team!', stopped: 'Goal stopped.',
+    removed: 'Removed from the group.', owner: 'They run the group now. You\u2019re a co-admin.', admin: 'They\u2019re a co-admin now.', member: 'They\u2019re no longer a co-admin.',
+    same_admin: 'They\u2019re already a co-admin.', same_member: 'They aren\u2019t a co-admin.', goal: 'Goal set. Go team!', stopped: 'Goal stopped.',
     suggested: 'Thanks! Your idea went to the Parks Passport team.',
   };
 
@@ -160,7 +161,7 @@ export default async function groupRoutes(app) {
   for (const action of ['approve', 'decline']) {
     app.post(`/groups/:id/requests/:userId/${action}`, { preHandler: requireUser }, async (req, reply) => {
       const group = managedGroup(req);
-      const result = group ? answerRequest(db, group, id(req.params.userId), action === 'approve', { now: now() }) : null;
+      const result = group ? answerRequest(db, group, id(req.params.userId), action === 'approve', { now: now(), by: req.user.id }) : null;
       if (!result) return reply.callNotFound();
       if (result === 'full') return reply.code(422).page(showGroup(req, group, { notice: 'They\u2019re in as many groups as they can be right now, so they can\u2019t join. Their request is still here.' }));
       if (req.body.from === 'notifications') return reply.redirect(`/notifications?done=group_${result}`, 303);
@@ -176,6 +177,7 @@ export default async function groupRoutes(app) {
     const ok = action === 'owner' ? transferOwnership(db, group, userId)
       : action === 'remove' ? removeMember(db, group, userId) : setMemberRole(db, group, userId, action);
     if (!ok) return reply.callNotFound();
+    if (ok === 'same') return reply.redirect(`/groups/${group.id}?done=same_${action}`, 303);
     return reply.redirect(`/groups/${group.id}?done=${action === 'remove' ? 'removed' : action}`, 303);
   });
   app.post('/groups/:id/goal', { preHandler: requireUser }, async (req, reply) => {

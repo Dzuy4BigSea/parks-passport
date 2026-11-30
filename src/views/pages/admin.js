@@ -598,7 +598,7 @@ ${errorSummary(errors)}
   <button type="submit" class="btn btn-primary">Save</button>
 </form>
 <h2>Their groups (${groups.length})</h2>
-${groups.length ? html`<ul>${groups.map((g) => html`<li><a href="/admin/groups/${g.id}"><span aria-hidden="true">${g.emoji}</span> ${g.name}</a>${g.is_owner ? html` <span class="flag">Owner</span>` : ''}</li>`)}</ul>` : html`<p>None.</p>`}`);
+${groups.length ? html`<ul>${groups.map((g) => html`<li><a href="/admin/groups/${g.id}"><span aria-hidden="true">${g.emoji}</span> ${g.name}</a>${g.is_owner ? html` <span class="flag">Owner</span>` : g.role === 'admin' ? html` <span class="flag">Co-admin</span>` : ''}</li>`)}</ul>` : html`<p>None.</p>`}`);
 }
 
 // Admin \u203a Groups (SPEC Flow 23): every group, with its owner and how many are in it.
@@ -633,7 +633,7 @@ ${notice ? html`<p class="notice" role="status" tabindex="-1" data-announce>${no
 ${group.description ? html`<p>${group.description}</p>` : ''}
 <p>Started ${dateOf(group.created_at)} \u00b7 owner ${group.owner_name || 'none'} \u00b7 ${board.length} ${board.length === 1 ? 'member' : 'members'}
   \u00b7 ${requests.length} asking to join \u00b7 ${invites} ${invites === 1 ? 'invite' : 'invites'} open.</p>
-<p>Code <strong class="friend-code">${formatCode(group.code)}</strong> (${group.join_mode === 'open' ? 'anyone with it joins' : 'people ask first; the owner approves'}) \u00b7 <code class="share-link">${baseUrl}/groups/join/${group.code}</code></p>
+<p>Code <strong class="friend-code">${formatCode(group.code)}</strong> (${group.join_mode === 'open' ? 'anyone with it joins' : 'people ask first; the owner or a co-admin approves'}) \u00b7 <code class="share-link">${baseUrl}/groups/join/${group.code}</code></p>
 <form method="post" action="/admin/groups/${group.id}/code" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-small">Make a new code</button> <span class="hint">The old code and link stop working.</span></form>
 
 <h2 id="members-h">Members (${board.length})</h2>
@@ -655,7 +655,7 @@ ${group.description ? html`<p>${group.description}</p>` : ''}
 
 ${requests.length ? html`<h2>Asking to join (${requests.length})</h2>
 <ul>${requests.map((r) => html`<li>${r.display_name} <span class="muted">\u00b7 ${dateOf(r.created_at)}</span></li>`)}</ul>
-<p class="hint">The owner approves or declines them.</p>` : ''}
+<p class="hint">The owner or a co-admin approves or declines them.</p>` : ''}
 
 <h2>Goal</h2>
 ${goal ? html`<p>${goal.title}: <strong>${goal.total}</strong> of ${goal.target} ${GOAL_METRICS[goal.metric]}, until ${dateOf(goal.ends_at)}${goal.badge_name ? ` (${goal.badge_name})` : ''}.</p>
