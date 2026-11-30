@@ -217,6 +217,31 @@ test('nearest-city suggestion: from the IP (looked up locally), only on "/" and 
   assert.doesNotMatch((await from('203.0.113.7', chose)).body, /Looks like you're near/);
 });
 
+test('a city link opened near another city offers that city on every page; "Not now" hides it for the day', async () => {
+  const fake = await createGeoIp({ file: import.meta.filename, open: async () => ({ get: (ip) => ({
+    '203.0.113.7': { location: { latitude: 33.75, longitude: -117.99 } }, // near Westminster
+  })[ip] }) });
+  const { app } = citiesApp({ geoip: fake });
+  const get = (url, ip, cookie = '') => app.inject({ method: 'GET', url, headers: { 'x-forwarded-for': ip, cookie } });
+  // A friend near Westminster opens a shared St. Pete link: the St. Pete page, plus the offer.
+  for (const url of ['/st-pete', '/st-pete/parks']) {
+    const page = await get(url, '203.0.113.7');
+    assert.equal(page.statusCode, 200);
+    assert.match(page.body, /Looks like you're near Westminster./);
+    assert.match(page.body, /<a href="\/westminster">See Westminster parks<\/a>/);
+    assert.match(page.body, new RegExp(`name="back" value="${url.replace(/\//g, '\\/')}"`));
+  }
+  assert.doesNotMatch((await get('/st-pete/parks', '127.0.0.1')).body, /Looks like you're near/); // location unknown
+  assert.doesNotMatch((await get('/westminster/parks', '203.0.113.7')).body, /Looks like you're near/); // already there
+  assert.doesNotMatch((await get('/st-pete/parks', '203.0.113.7', 'pp_away=westminster')).body, /Looks like you're near/); // "Not now"
+  // "Not now" works signed out and goes back to the page; only local paths.
+  const c = client(app);
+  const notNow = await c.post('/city/away/dismiss', { city: 'westminster', back: '/st-pete/parks' });
+  assert.equal(notNow.headers.location, '/st-pete/parks');
+  assert.match(String(notNow.headers['set-cookie']), /pp_away=westminster/);
+  assert.equal((await c.post('/city/away/dismiss', { city: 'westminster', back: '//evil.example' })).headers.location, '/');
+});
+
 test('admin: the city bar switches parks, import and theme to a city; new parks go in it and must be inside it', async () => {
   const { app, db } = citiesApp();
   const admin = await member(app, 'admin@example.com');

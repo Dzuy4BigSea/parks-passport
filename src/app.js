@@ -27,7 +27,7 @@ import { homeData } from './domain/home.js';
 import { garyTip } from './views/gary.js';
 import { parseLatLng } from './domain/geo.js';
 import { localDate } from './domain/time.js';
-import { authPlugin, requireUser } from './lib/auth.js';
+import { authPlugin } from './lib/auth.js';
 import parkRoutes from './routes/parks.js';
 import authRoutes from './routes/auth.js';
 import visitRoutes from './routes/visits.js';
@@ -85,6 +85,9 @@ export function buildApp({
   app.decorate('secretBox', secretBox); // encrypts the admin-saved SendGrid key
   // app.track(userId, name, params): an analytics event for the user's next page (see lib/analytics.js).
   app.decorate('theme', () => getTheme(db)); // the default city (emails); pages use req.city
+  // Within this distance of a city's center, we offer to switch to it (the home page and city links).
+  const SUGGEST_WITHIN_M = 160_000;
+  const AWAY_COOKIE = 'pp_away'; // "Not now" for a day
   app.decorate('geoip', geoip); // lib/geoip.js: { lookup(ip) } or null (nearest-city suggestion off)
   app.decorate('themeAi', themeAi); // Admin › City theme generator (lib/theme-ai.js); null = off
   app.decorate('ideaAi', ideaAi); // Admin › Badge ideas suggestions (lib/idea-ai.js); null = off
@@ -163,6 +166,15 @@ export function buildApp({
     for (const b of announcements?.badges || []) add('badge_earned', { badge_slug: b.slug, kind: b.kind });
     if (announcements?.levelUp) add('level_up', { level: announcements.levelUp.name });
     const consent = parseConsent(req.cookies[CONSENT_COOKIE]);
+    // A city link opened near another city ("/st-pete" shared with a friend in Asheville): offer
+    // the nearer city on every page, unless they said "Not now" today. The home page ("/") has its own.
+    let citySwitch = null;
+    if (req.cityFromUrl && req.method === 'GET' && this.statusCode < 400 && app.geoip && !view.noCitySwitch) {
+      const near = nearestCity(db, app.geoip.lookup(req.ip));
+      if (near && near.city.key !== req.city.key && near.distance_m <= SUGGEST_WITHIN_M && req.cookies[AWAY_COOKIE] !== near.city.key) {
+        citySwitch = near.city;
+      }
+    }
     // Pages whose URL carries a secret (one-time or invite tokens) or a person's handle never load
     // GTM/Umami, and nothing copies their query string into other links.
     const pathname = req.url.split(/[?#]/)[0];
@@ -175,7 +187,7 @@ export function buildApp({
         // What Gary wears (SPEC Flow 22): the member's choice, or today's weather where they're looking.
         gary: view.gary || outfitFor(db, req.user, app.weather.current(view.city || req.city)).outfit, events, consent, path,
         theme: view.city || req.city, cities: listCities(db).filter((c) => c.listed),
-        baseUrl: config.baseUrl, shareImages,
+        baseUrl: config.baseUrl, shareImages, citySwitch,
         canonicalPath: private_ ? null : pathname,
         // Streak and points for the phone header (members only).
         status: req.user ? { streak: weeklyStreak(visitDates(db, req.user.id), localDate(now(), req.city.time_zone)), points: totalPoints(db, req.user.id), unread: unreadCount(db, req.user.id) } : null,
@@ -217,8 +229,6 @@ export function buildApp({
   // Signed in, opening the site ("/") goes to the member's home city (and from there they stay in
   // whatever city they browse) and, when they're near another city
   // (their IP, or "Use my location"), offers it while they're there, unless they said "Not now" today.
-  const SUGGEST_WITHIN_M = 160_000;
-  const AWAY_COOKIE = 'pp_away';
   app.get('/', async (req, reply) => {
     let suggest = null;
     const homeCity = req.user?.home_city_id && !req.cityAsked ? cityById(db, req.user.home_city_id) : null;
@@ -238,10 +248,12 @@ export function buildApp({
     }
     return home(req, reply, req.city, suggest);
   });
-  app.post('/city/away/dismiss', { preHandler: requireUser }, async (req, reply) => {
+  app.post('/city/away/dismiss', async (req, reply) => {
     const city = cityByKey(db, String(req.body.city || ''));
     if (city) reply.setCookie(AWAY_COOKIE, city.key, { path: '/', httpOnly: true, sameSite: 'lax', secure: config.secureCookies, maxAge: 86400 });
-    return reply.redirect('/', 303);
+    // Back to the page it was dismissed on (a local path only), else home.
+    const back = String(req.body.back || '');
+    return reply.redirect(/^\/(?![/\\])/.test(back) ? back : '/', 303);
   });
   app.get('/:city', async (req, reply) => (req.cityFromUrl ? home(req, reply, req.city) : reply.callNotFound()));
   app.get('/privacy', async (req, reply) => reply.page(privacyPage()));

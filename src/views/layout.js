@@ -51,6 +51,13 @@ ${gtm ? html`<script type="module" src="${asset('/js/consent.js')}"></script>` :
 
 // First-party consent banner, in the page flow (never covering content). Accept and Reject are
 // equally prominent; Settings opens the full choices.
+// "Looks like you're near Asheville": a city link opened near another city (app.js).
+function citySwitchBanner(city, csrf, back) {
+  return html`<div class="city-suggest notice">${ICONS.pin}<span>Looks like you're near ${city.copy.short}.
+  <a href="${cityPath(city)}">See ${city.copy.short} parks</a></span>
+  <form method="post" action="/city/away/dismiss" class="inline-form"><input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="city" value="${city.key}"><input type="hidden" name="back" value="${back}"><button type="submit" class="btn btn-quiet btn-small">Not now</button></form></div>`;
+}
+
 function consentBanner(csrf, back) {
   const form = (choice, label, cls) => html`<form method="post" action="/consent" class="consent-form">
     <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="choice" value="${choice}"><input type="hidden" name="back" value="${back}">
@@ -157,7 +164,7 @@ export function statusPills(status) {
 }
 
 export function layout({ title, body, head = null, scripts = [], current = '', user = null, csrf = '', announcements = null, messages = [], nudge = null,
-  analytics = null, consent = { chosen: true, analytics: false, ads: false }, events = [], showConsentBanner = false, path = '/',
+  analytics = null, consent = { chosen: true, analytics: false, ads: false }, events = [], showConsentBanner = false, path = '/', citySwitch = null,
   theme = null, cities = [], status = null, description = null, baseUrl = '', canonicalPath = null, shareImages = null, feedback = false, random = Math.random, gary = null }) {
   // Parks and Passport links stay in the city being viewed (SPEC Flow 14).
   const base = theme?.key && theme.key !== 'default' ? cityPath(theme) : '';
@@ -219,7 +226,7 @@ ${announcements ? html`<script type="module" src="${asset('/js/reveal.js')}"></s
   </div>
 </header>
 ${showConsentBanner ? consentBanner(csrf, path) : ''}
-<main id="main" class="wrap" tabindex="-1">${teamMessagesBlock(messages)}${announcementsBlock(announcements, base)}${nudge}${body}</main>
+<main id="main" class="wrap" tabindex="-1">${citySwitch ? citySwitchBanner(citySwitch, csrf, path) : ''}${teamMessagesBlock(messages)}${announcementsBlock(announcements, base)}${nudge}${body}</main>
 <footer class="site-footer">
   <div class="wrap">
     ${theme?.motifs?.length ? html`<div class="motif-strip" aria-hidden="true">${theme.motifs.map((m) => motifIcon(m))}</div>` : ''}
