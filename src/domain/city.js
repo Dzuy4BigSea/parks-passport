@@ -122,6 +122,15 @@ export function getTheme(db, key = null) {
 }
 
 /** The city nearest a point (by its center), among listed cities; null without a point or cities. */
+// Within this distance of a city's center, we offer (or, for invitees, pick) that city.
+export const NEAR_CITY_M = 160_000;
+
+/** The listed city nearest a point when it's within NEAR_CITY_M and isn't `except`, else null. */
+export function nearbyOtherCity(db, point, except) {
+  const near = nearestCity(db, point);
+  return near && near.city.key !== except?.key && near.distance_m <= NEAR_CITY_M ? near.city : null;
+}
+
 export function nearestCity(db, point) {
   if (!point) return null;
   let best = null;

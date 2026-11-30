@@ -12,6 +12,7 @@ import { seedBadges, seedCities, cityPackKeys, CITIES_DIR } from '../../src/db/s
 import { seedCityPack, cityByKey, listCities, nearestCity, RESERVED_CITY_KEYS, clearThemeCache } from '../../src/domain/city.js';
 import { importParksCsv, PARK_CSV_COLUMNS } from '../../src/domain/csv-import.js';
 import { isPublicIp, createGeoIp } from '../../src/lib/geoip.js';
+import { inviteTokenFor } from '../../src/domain/pals.js';
 import { parseCsv } from '../../src/lib/csv.js';
 import { sanitizeSvg } from '../../src/lib/svg-sanitize.js';
 
@@ -218,6 +219,57 @@ test('nearest-city suggestion: from the IP (looked up locally), only on "/" and 
   const chose = client(app);
   await chose.get('/st-pete');
   assert.doesNotMatch((await from('203.0.113.7', chose)).body, /Looks like you're near/);
+});
+
+test('a city link opened near another city offers that city on every page; "Not now" hides it for the day', async () => {
+  const fake = await createGeoIp({ file: import.meta.filename, open: async () => ({ get: (ip) => ({
+    '203.0.113.7': { location: { latitude: 33.75, longitude: -117.99 } }, // near Westminster
+  })[ip] }) });
+  const { app } = citiesApp({ geoip: fake });
+  const get = (url, ip, cookie = '') => app.inject({ method: 'GET', url, headers: { 'x-forwarded-for': ip, cookie } });
+  // A friend near Westminster opens a shared St. Pete link: the St. Pete page, plus the offer.
+  for (const url of ['/st-pete', '/st-pete/parks']) {
+    const page = await get(url, '203.0.113.7');
+    assert.equal(page.statusCode, 200);
+    assert.match(page.body, /Looks like you're near Westminster./);
+    assert.match(page.body, /<a href="\/westminster">See Westminster parks<\/a>/);
+    assert.match(page.body, new RegExp(`name="back" value="${url.replace(/\//g, '\\/')}"`));
+  }
+  assert.doesNotMatch((await get('/st-pete/parks', '127.0.0.1')).body, /Looks like you're near/); // location unknown
+  assert.doesNotMatch((await get('/westminster/parks', '203.0.113.7')).body, /Looks like you're near/); // already there
+  assert.doesNotMatch((await get('/st-pete/parks', '203.0.113.7', 'pp_away=westminster')).body, /Looks like you're near/); // "Not now"
+  // "Not now" works signed out and goes back to the page; only local paths.
+  const c = client(app);
+  const notNow = await c.post('/city/away/dismiss', { city: 'westminster', back: '/st-pete/parks' });
+  assert.equal(notNow.headers.location, '/st-pete/parks');
+  assert.match(String(notNow.headers['set-cookie']), /pp_away=westminster/);
+  assert.equal((await c.post('/city/away/dismiss', { city: 'westminster', back: '//evil.example' })).headers.location, '/');
+});
+
+test('a pal invite with ?city= opens near the invitee instead, when their IP clearly says so; signing up makes it home', async () => {
+  const fake = await createGeoIp({ file: import.meta.filename, open: async () => ({ get: (ip) => ({
+    '203.0.113.7': { location: { latitude: 33.75, longitude: -117.99 } }, // near Westminster
+  })[ip] }) });
+  const { app, db } = citiesApp({ geoip: fake });
+  await member(app, 'ana@example.com');
+  const ana = db.prepare("SELECT id FROM users WHERE email = 'ana@example.com'").pluck().get();
+  const token = inviteTokenFor(db, ana);
+  const url = `/pals/invite/${token}?city=st-pete`;
+  const open = (ip) => app.inject({ method: 'GET', url, headers: { 'x-forwarded-for': ip } });
+  // Near Westminster: Westminster's invite page, remembered, with a line about the inviter's city.
+  const near = await open('203.0.113.7');
+  assert.equal(near.statusCode, 200);
+  assert.match(near.body, /Sam explores St\. Pete\. You(?:'|&#39;)re near Westminster, so your passport starts there\./);
+  assert.match(String(near.headers['set-cookie']), /pp_city=westminster/);
+  // Location unknown (or a preview fetcher far from every city): the link's city, as before.
+  const far = await open('127.0.0.1');
+  assert.doesNotMatch(far.body, /so your passport starts there/);
+  assert.match(String(far.headers['set-cookie']), /pp_city=st-pete/);
+  // Signing up after the near visit makes Westminster home.
+  const friend = client(app);
+  friend.jar.set('pp_city', 'westminster');
+  await friend.post('/signup', { display_name: 'Wes', email: 'wes2@example.com', password: PW });
+  assert.equal(db.prepare("SELECT c.key FROM users u JOIN city_themes c ON c.id = u.home_city_id WHERE u.email = 'wes2@example.com'").pluck().get(), 'westminster');
 });
 
 test('admin: the city bar switches parks, import and theme to a city; new parks go in it and must be inside it', async () => {

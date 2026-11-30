@@ -275,7 +275,7 @@ earning a badge or level, creating or accepting a Park Pals invite, answering th
 These never include your email, name, handle, comments, captions or location.</p>
 
 <h2 id="location">Finding your city</h2>
-<p>When you open the home page, we may suggest the Parks Passport city closest to you (signed in: when it isn't your home city). To do that, your IP address is
+<p>When you open the home page, or a link to a city that isn't the closest one to you, we may suggest the Parks Passport city closest to you (signed in: when it isn't your home city). To do that, your IP address is
 looked up in a location database on our own server. The lookup doesn't store it or send it to anyone, and we only use the nearest city.
 (Like most web servers, our server's request log records the IP address of each request.)</p>
 

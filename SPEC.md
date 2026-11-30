@@ -517,6 +517,15 @@ Done when:
       looked up in a MaxMind GeoLite2-City file on our server (`GEOIP_DB`); the lookup never sends
       it out, stores or logs it (the server's ordinary request log is unchanged). Private
       addresses have no location. Without the file, there is no suggestion.
+- [ ] **City links near another city:** when anyone opens a city's page by its link (a shared
+      `/st-pete/...` link opened in Asheville) and their IP puts them within 160 km of a different
+      listed city, every page shows "Looks like you're near Asheville" with a link to that city and
+      "Not now", which hides it for a day (signed in or out) and returns to the same page.
+- [ ] **Invites near another city:** a Park Pal invite link carries the inviter's city
+      (`?city=`, for the share preview). When a signed-out invitee's IP puts them within 160 km
+      of a different listed city, the invite opens in that city instead, with "Ana explores
+      St. Pete. You're near Asheville, so your passport starts there.", and signing up makes it
+      their home city. Without a clear location, the link's city is used.
 - [ ] **One passport, many cities:** points, levels, the streak, Park Pals and most badges count
       every city. `/<city>/passport` shows that city's stamps, collections and map, with a tab for
       each city the member has stamped in, plus the city being viewed ("Westminster 3/25"); no

@@ -160,7 +160,7 @@ ${makePalsSection({ csrf, inviteUrl, friendCode, codeError, codeValue })}
   };
 }
 
-export function invitePage({ inviter, user, csrf, token, state }) {
+export function invitePage({ inviter, user, csrf, token, state, city = null, invitedFrom = null }) {
   const here = `/pals/invite/${token}`;
   let action;
   if (!user) {
@@ -182,6 +182,7 @@ export function invitePage({ inviter, user, csrf, token, state }) {
     title: `${inviter.display_name} invited you`,
     body: html`<div class="narrow">
 <div class="cover-name">${avatar(inviter, { size: 56, visible: inviter.face })}<h1>${inviter.display_name} invited you to be Park Pals</h1></div>
+${invitedFrom ? html`<p class="muted">${inviter.display_name} explores ${invitedFrom.copy.short}. You're near ${city.copy.short}, so your passport starts there. Park Pals count in every city.</p>` : ''}
 ${action}
 </div>`,
   };
