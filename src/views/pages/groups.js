@@ -103,7 +103,7 @@ ${invites.length ? html`<section id="invites" aria-labelledby="invites-h">
 <h2 id="invites-h">Invites</h2>
 <ul class="group-list">${invites.map((i) => html`<li class="group-row">
   <span class="group-emoji" aria-hidden="true">${i.emoji}</span>
-  <span><strong>${i.name}</strong><br><span class="muted">${i.from_name} invited you · ${plural(i.members, 'member')}</span></span>
+  <span><strong>${i.name}</strong><br><span class="muted">${i.from_name} ${i.as_owner ? 'started it for you to run: join and you\u2019re the owner' : 'invited you'} · ${plural(i.members, 'member')}</span></span>
   <form method="post" action="/groups/invites/${i.id}/accept" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-primary btn-small">Join<span class="visually-hidden"> ${i.name}</span></button></form>
   <form method="post" action="/groups/invites/${i.id}/decline" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-quiet btn-small">No thanks<span class="visually-hidden">: ${i.name}</span></button></form>
 </li>`)}</ul>

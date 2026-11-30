@@ -26,7 +26,7 @@ import {
 import { grantBadge, grantBadgeToMany, takeBackGrant } from '../domain/badges/index.js';
 import {
   groupAllowance, setGroupLimits, allGroupsForAdmin, groupForAdmin, groupsOfMember, memberBoard, requestsFor, updateGroup, regenerateGroupCode,
-  transferOwnership, adminRemoveMember, endGroup, setMemberRole,
+  transferOwnership, adminRemoveMember, endGroup, setMemberRole, adminCreateGroup, adminInvite, memberByContact, openInvites,
 } from '../domain/groups.js';
 import { currentGoal, goalProgress, stopGoal } from '../domain/group-goals.js';
 import { adminStats as computeStats } from '../domain/stats.js';
@@ -397,9 +397,17 @@ export default async function adminRoutes(app) {
     });
 
     // Groups (SPEC Flow 23): every group, and what an owner can do, for any group.
-    r.get('/groups', async (req, reply) => {
+    const groupsPage = (req, extra = {}) => {
       const q = String(req.query.q ?? '').slice(0, 40);
-      return reply.page(adminGroups({ groups: allGroupsForAdmin(db, { q }), q, notice: req.query.done === 'ended' ? 'The group has ended. Its members were told.' : null }));
+      return adminGroups({ groups: allGroupsForAdmin(db, { q }), q, csrf: req.csrfToken(), ...extra });
+    };
+    r.get('/groups', async (req, reply) => reply.page(groupsPage(req, { notice: req.query.done === 'ended' ? 'The group has ended. Its members were told.' : null })));
+    // An admin starts a group, whatever their limits; an owner other than themselves gets an invite to run it.
+    r.post('/groups', async (req, reply) => {
+      const clip = (k, max) => String(req.body[k] ?? '').slice(0, max);
+      const result = adminCreateGroup(db, req.user, { name: clip('name', 200), emoji: clip('emoji', 20), description: clip('description', 400), owner: clip('owner', 200) }, { now: now() });
+      if (result.errors) return reply.code(422).page(groupsPage(req, { errors: result.errors, values: result.values }));
+      return reply.redirect(`/admin/groups/${result.group.id}?done=${result.ownerInvited ? 'started_for' : 'started'}`, 303);
     });
     const adminGroupOf = (req) => (/^\d{1,12}$/.test(req.params.id) ? groupForAdmin(db, Number(req.params.id)) : null);
     const GROUP_DONE = {
@@ -407,15 +415,29 @@ export default async function adminRoutes(app) {
       removed: 'Removed from the group.', stopped: 'Goal stopped.',
       admin: 'They\u2019re a co-admin now.', member: 'They\u2019re no longer a co-admin.',
       same_admin: 'They\u2019re already a co-admin.', same_member: 'They aren\u2019t a co-admin.',
+      started: 'Group started. You\u2019re its owner.', invited: 'Invite sent. They\u2019ll see it in their notifications.',
+      started_for: 'Group started. You hold it until the owner you chose accepts the invite to run it; then you step out.',
     };
     const groupView = (req, group, extra = {}) => {
       const goal = currentGoal(db, group.id, { now: now() });
       return adminGroup({
         group, csrf: req.csrfToken(), board: memberBoard(db, group.id), requests: requestsFor(db, group.id),
-        invites: db.prepare('SELECT COUNT(*) FROM group_invites WHERE group_id = ?').pluck().get(group.id),
+        invites: openInvites(db, group.id),
         goal: goal?.active ? { ...goal, total: goalProgress(db, goal).total } : null, baseUrl: app.config.baseUrl, ...extra,
       });
     };
+    // Invite a member by email or @handle; they accept or decline, whatever their limits.
+    r.post('/groups/:id/invite', async (req, reply) => {
+      const group = adminGroupOf(req);
+      if (!group) return reply.callNotFound();
+      const contact = String(req.body.member ?? '').slice(0, 200);
+      const member = memberByContact(db, contact);
+      const fail = (message) => reply.code(422).page(groupView(req, group, { inviteError: message, inviteValue: contact }));
+      if (!member) return fail('No member has that email or handle.');
+      const result = adminInvite(db, req.user, group, member.id, { now: now() });
+      if (result.error) return fail(`${member.display_name} is already in the group.`);
+      return reply.redirect(`/admin/groups/${group.id}?done=invited`, 303);
+    });
     r.get('/groups/:id', async (req, reply) => {
       const group = adminGroupOf(req);
       if (!group) return reply.callNotFound();

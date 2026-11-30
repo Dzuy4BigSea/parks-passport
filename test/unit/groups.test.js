@@ -449,3 +449,55 @@ test('co-admins: the owner makes them; they answer requests, remove members and 
   await boss.c.post(`/admin/groups/${id}/members`, { user_id: String(ana.id), action: 'member' });
   assert.equal(role('ana'), 'member');
 });
+
+test('admins start groups (for themselves or someone to run) and invite members, whatever their limits', async () => {
+  const { db, people, groupId, members, kinds } = await world();
+  const { ana, ben, cat, boss } = people;
+  db.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').run(boss.id);
+  // Members can't do any of it.
+  assert.equal((await ana.c.post('/admin/groups', { name: 'Sneaky', emoji: '🌳' })).statusCode, 404);
+
+  // Started for the admin: no check-ins needed. A bad owner is an error.
+  assert.equal((await boss.c.post('/admin/groups', { name: '', emoji: '🌳' })).statusCode, 422);
+  assert.match((await boss.c.post('/admin/groups', { name: 'Gym', emoji: '🏋️', owner: 'nobody@example.com' })).body, /No member has that email or handle/);
+  let res = await boss.c.post('/admin/groups', { name: 'Gym', emoji: '🏋️', owner: '' });
+  assert.equal(res.headers.location, `/admin/groups/${groupId('Gym')}?done=started`);
+  assert.deepEqual(members('Gym'), ['boss']);
+
+  // Started for Ana to run (by @handle): the admin holds it until she accepts, then steps out.
+  res = await boss.c.post('/admin/groups', { name: 'Room 12', emoji: '🏫', owner: '@ana' });
+  const room = groupId('Room 12');
+  assert.equal(res.headers.location, `/admin/groups/${room}?done=started_for`);
+  assert.ok(kinds('ana').includes('group_invite'));
+  assert.match((await ana.c.get('/groups')).body, /started it for you to run/);
+  assert.match((await boss.c.get(`/admin/groups/${room}`)).body, /To run it/);
+  await ana.c.post(`/groups/invites/${room}/accept`);
+  assert.deepEqual(members('Room 12'), ['ana']);
+  assert.equal(db.prepare('SELECT owner_id FROM member_groups WHERE id = ?').pluck().get(room), ana.id);
+
+  // An admin invites a member by email; limits don't apply (Ben can be in no groups).
+  db.prepare('UPDATE users SET group_join_limit = 0 WHERE id = ?').run(ben.id);
+  assert.match((await boss.c.post(`/admin/groups/${room}/invite`, { member: 'nobody' })).body, /No member has that email or handle/);
+  assert.match((await boss.c.post(`/admin/groups/${room}/invite`, { member: 'ana@example.com' })).body, /ana is already in the group/);
+  assert.equal((await boss.c.post(`/admin/groups/${room}/invite`, { member: 'BEN@example.com' })).headers.location, `/admin/groups/${room}?done=invited`);
+  assert.ok(kinds('ben').includes('group_invite'));
+  await ben.c.post(`/groups/invites/${room}/accept`);
+  assert.deepEqual(members('Room 12'), ['ana', 'ben']);
+  assert.equal(db.prepare('SELECT owner_id FROM member_groups WHERE id = ?').pluck().get(room), ana.id); // still Ana's
+  assert.ok(kinds('ana').includes('group_joined'));
+
+  // Declining an admin's invite is quiet, as any invite; a pal's invite still respects limits.
+  await boss.c.post(`/admin/groups/${room}/invite`, { member: '@cat' });
+  await cat.c.post(`/groups/invites/${room}/decline`);
+  assert.deepEqual(members('Room 12'), ['ana', 'ben']);
+
+  // If the admin already handed the group on, accepting a "to run it" invite just joins.
+  await boss.c.post('/admin/groups', { name: 'Choir', emoji: '🎶', owner: '@cat' });
+  const choir = groupId('Choir');
+  await boss.c.post(`/admin/groups/${choir}/invite`, { member: '@ana' });
+  await ana.c.post(`/groups/invites/${choir}/accept`);
+  await boss.c.post(`/admin/groups/${choir}/members`, { user_id: String(ana.id), action: 'owner' });
+  await cat.c.post(`/groups/invites/${choir}/accept`);
+  assert.equal(db.prepare('SELECT owner_id FROM member_groups WHERE id = ?').pluck().get(choir), ana.id);
+  assert.deepEqual(members('Choir'), ['ana', 'boss', 'cat']);
+});

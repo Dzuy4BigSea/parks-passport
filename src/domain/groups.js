@@ -164,7 +164,7 @@ export function invitePal(db, from, group, palId, { now = new Date() } = {}) {
   return { ok: true };
 }
 
-export const invitesFor = (db, userId) => db.prepare(`SELECT g.id, g.name, g.emoji, g.description, u.display_name AS from_name,
+export const invitesFor = (db, userId) => db.prepare(`SELECT g.id, g.name, g.emoji, g.description, u.display_name AS from_name, i.as_owner,
     (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members
   FROM group_invites i JOIN member_groups g ON g.id = i.group_id JOIN users u ON u.id = i.from_user
   WHERE i.to_user = ? ORDER BY i.created_at DESC`).all(userId);
@@ -177,8 +177,16 @@ export function answerInvite(db, user, groupId, accept, { now = new Date() } = {
     db.prepare('DELETE FROM group_invites WHERE group_id = ? AND to_user = ?').run(groupId, user.id);
     return { declined: true };
   }
-  if (!roomFor(db, user)) return { error: 'full' };
-  addMember(db, groupId, user.id, now);
+  if (!invite.by_admin && !roomFor(db, user)) return { error: 'full' }; // an admin's invite ignores limits
+  const before = db.prepare('SELECT id, name, owner_id FROM member_groups WHERE id = ?').get(groupId);
+  db.transaction(() => {
+    addMember(db, groupId, user.id, now);
+    // Invited "to own it" by the admin who started it: they take over, and the admin steps out.
+    if (invite.as_owner && before?.owner_id === invite.from_user) {
+      db.prepare('UPDATE member_groups SET owner_id = ? WHERE id = ?').run(user.id, groupId);
+      db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(groupId, invite.from_user);
+    }
+  })();
   const group = db.prepare('SELECT id, name, owner_id FROM member_groups WHERE id = ?').get(groupId);
   if (group) notifyManagers(db, group.id, { kind: 'group_joined', text: `{actor} joined ${group.name}.`, link: `/groups/${group.id}`, actorId: user.id }, { now }, user.id);
   return { joined: true };
@@ -323,3 +331,52 @@ export function adminRemoveMember(db, group, userId, { now = new Date() } = {}) 
   leaveGroup(db, { id: userId }, group);
   return 'removed';
 }
+
+/** A member by email or @handle (Admin › Groups), else null. */
+export function memberByContact(db, input) {
+  const v = String(input ?? '').trim();
+  if (!v) return null;
+  return db.prepare('SELECT id, display_name, handle FROM users WHERE lower(email) = lower(?) OR lower(handle) = lower(?)')
+    .get(v, v.replace(/^@/, '')) || null;
+}
+
+/**
+ * An admin invites a member to a group. They accept or decline as with any invite, whatever their
+ * group limits. asOwner: they become the owner when they accept. Returns { ok } | { error: 'already' }.
+ */
+export function adminInvite(db, admin, group, userId, { asOwner = false, now = new Date() } = {}) {
+  if (isMember(db, group.id, userId)) return { error: 'already' };
+  db.prepare(`INSERT INTO group_invites (group_id, to_user, from_user, created_at, by_admin, as_owner) VALUES (?, ?, ?, ?, 1, ?)
+    ON CONFLICT (group_id, to_user) DO UPDATE SET from_user = excluded.from_user, created_at = excluded.created_at, by_admin = 1, as_owner = excluded.as_owner`)
+    .run(group.id, userId, admin.id, iso(now), asOwner ? 1 : 0);
+  notify(db, userId, {
+    kind: 'group_invite', text: asOwner ? `{actor} started ${group.name} for you to run. Join to take it over.` : `{actor} invited you to join ${group.name}.`,
+    link: `/groups?invite=${group.id}#invites`, actorId: admin.id,
+  }, { now });
+  return { ok: true };
+}
+
+/**
+ * An admin starts a group, whatever their own limits. They own it until the owner they chose (if
+ * not themselves) accepts the invite to run it. Returns { group, ownerInvited } | { errors, values }.
+ */
+export function adminCreateGroup(db, admin, form, { now = new Date() } = {}) {
+  const { errors, values } = validate(form);
+  const ownerInput = String(form.owner ?? '').trim();
+  const owner = ownerInput ? memberByContact(db, ownerInput) : admin;
+  if (!owner) errors.owner = 'No member has that email or handle.';
+  if (Object.keys(errors).length) return { errors, values: { ...values, owner: ownerInput } };
+  const group = db.transaction(() => {
+    const id = db.prepare('INSERT INTO member_groups (name, emoji, description, owner_id, code, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(values.name, values.emoji, values.description, admin.id, uniqueCode(db), iso(now)).lastInsertRowid;
+    db.prepare('INSERT INTO group_members (group_id, user_id, joined_at) VALUES (?, ?, ?)').run(id, admin.id, iso(now));
+    return db.prepare('SELECT * FROM member_groups WHERE id = ?').get(id);
+  })();
+  if (owner.id === admin.id) return { group, ownerInvited: false };
+  adminInvite(db, admin, group, owner.id, { asOwner: true, now });
+  return { group, ownerInvited: true };
+}
+
+/** Invites still open for a group, for Admin › Groups. */
+export const openInvites = (db, groupId) => db.prepare(`SELECT u.id, u.display_name, u.handle, i.created_at, i.as_owner, f.display_name AS from_name
+  FROM group_invites i JOIN users u ON u.id = i.to_user LEFT JOIN users f ON f.id = i.from_user WHERE i.group_id = ? ORDER BY i.created_at`).all(groupId);
