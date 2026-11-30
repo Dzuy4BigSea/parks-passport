@@ -62,7 +62,10 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
   assert.deepEqual(listCities(db).map((c) => c.key), // by sort
     ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe']);
   const parksIn = (key) => count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, key).id);
-  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe'].map(parksIn), [76, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8]); // Asheville: 68 + 8 Buncombe County parks
+  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8]); // Asheville: 68 + 9 Buncombe County parks
+  // A county pack's center sits by its own parks, so it never takes a city's nearest-city suggestion.
+  assert.equal(nearestCity(db, { lat: 35.625, lng: -82.553 }).city.key, 'asheville'); // North Asheville
+  assert.equal(nearestCity(db, { lat: 35.74, lng: -82.56 }).city.key, 'buncombe'); // North Buncombe
   assert.equal(cityByKey(db, 'indianapolis').time_zone, 'America/Indianapolis');
   db.prepare("UPDATE city_themes SET tagline = 'Edited', copy = '{}' WHERE key = 'westminster'").run();
   const again = seedCities(db);

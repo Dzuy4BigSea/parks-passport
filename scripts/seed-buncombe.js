@@ -27,6 +27,9 @@ const DUPLICATE_M = 250;
 // the WNC Nature Center (a zoo), and Lake Julian's second access point (one stamp per place).
 const NOT_A_PARK = /School|College|UNCA|Tech$|Pool$|Center$|Golf|Stadium|McCormick|St\. Genevieve|Aston Park|^Nature Center|Gashes Creek|Backside/;
 
+// County parks the layer doesn't mark "county" (Bent Creek Community Park has PROGRAM "0").
+const ALSO_COUNTY = new Set(['Bent Creek Community Park']);
+
 // Yes/no (1/0) amenity fields -> our categories (src/domain/categories.js).
 const AMENITIES = {
   PLAYGROUND: 'playground', PICNIC: 'picnic-shelter', HIKING: 'trails', WALKING_PATH: 'trails', BIKING: 'trails',
@@ -57,7 +60,7 @@ function packs() {
 export function countyParks(features) {
   const seen = new Set();
   return features.map((f) => ({ ...f.attributes, lat: f.geometry?.y, lng: f.geometry?.x }))
-    .filter((a) => a.PROGRAM === 'county' && a.lat && !NOT_A_PARK.test(a.FACILITY))
+    .filter((a) => (a.PROGRAM === 'county' || ALSO_COUNTY.has(a.FACILITY)) && a.lat && !NOT_A_PARK.test(a.FACILITY))
     .filter((a) => !seen.has(a.FACILITY) && seen.add(a.FACILITY))
     .map((a) => {
       const name = decode(a.FACILITY).replace(/^Charles D Owen Park$/, 'Charles D. Owen Park').replace(/^Cane Creek Pool and Fields$/, 'Cane Creek Park');

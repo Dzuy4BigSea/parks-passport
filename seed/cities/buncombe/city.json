@@ -11,8 +11,8 @@
     "minLng": -82.89,
     "maxLng": -82.25,
     "center": {
-      "lat": 35.61,
-      "lng": -82.55
+      "lat": 35.7,
+      "lng": -82.57
     }
   },
   "copy": {
@@ -29,7 +29,7 @@
   "areas": [
     {
       "slug": "north",
-      "name": "North Buncombe & Weaverville",
+      "name": "North Buncombe",
       "lat": 35.72,
       "lng": -82.57
     },
