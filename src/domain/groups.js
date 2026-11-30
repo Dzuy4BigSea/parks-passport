@@ -346,6 +346,8 @@ export function memberByContact(db, input) {
  */
 export function adminInvite(db, admin, group, userId, { asOwner = false, now = new Date() } = {}) {
   if (isMember(db, group.id, userId)) return { error: 'already' };
+  // Sending it again (say, they lost the notification) never undoes an invite to run the group.
+  asOwner = asOwner || Boolean(db.prepare('SELECT as_owner FROM group_invites WHERE group_id = ? AND to_user = ?').pluck().get(group.id, userId));
   db.prepare(`INSERT INTO group_invites (group_id, to_user, from_user, created_at, by_admin, as_owner) VALUES (?, ?, ?, ?, 1, ?)
     ON CONFLICT (group_id, to_user) DO UPDATE SET from_user = excluded.from_user, created_at = excluded.created_at, by_admin = 1, as_owner = excluded.as_owner`)
     .run(group.id, userId, admin.id, iso(now), asOwner ? 1 : 0);

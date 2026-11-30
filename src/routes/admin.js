@@ -407,7 +407,7 @@ export default async function adminRoutes(app) {
       const clip = (k, max) => String(req.body[k] ?? '').slice(0, max);
       const result = adminCreateGroup(db, req.user, { name: clip('name', 200), emoji: clip('emoji', 20), description: clip('description', 400), owner: clip('owner', 200) }, { now: now() });
       if (result.errors) return reply.code(422).page(groupsPage(req, { errors: result.errors, values: result.values }));
-      return reply.redirect(`/admin/groups/${result.group.id}?done=${result.ownerInvited ? 'started_for' : 'started'}`, 303);
+      return reply.redirect(`/admin/groups/${result.group.id}?done=${result.ownerInvited ? 'started_for' : 'started'}#main`, 303);
     });
     const adminGroupOf = (req) => (/^\d{1,12}$/.test(req.params.id) ? groupForAdmin(db, Number(req.params.id)) : null);
     const GROUP_DONE = {
@@ -436,7 +436,7 @@ export default async function adminRoutes(app) {
       if (!member) return fail('No member has that email or handle.');
       const result = adminInvite(db, req.user, group, member.id, { now: now() });
       if (result.error) return fail(`${member.display_name} is already in the group.`);
-      return reply.redirect(`/admin/groups/${group.id}?done=invited`, 303);
+      return reply.redirect(`/admin/groups/${group.id}?done=invited#main`, 303);
     });
     r.get('/groups/:id', async (req, reply) => {
       const group = adminGroupOf(req);
