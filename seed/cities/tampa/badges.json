@@ -1,6 +1,6 @@
 [
   { "slug": "half-of-tampa", "name": "Half of Tampa", "art": "🏴‍☠️", "kind": "known",
-    "description": "Stamped 67 different Tampa parks.", "rule_type": "parks_count", "rule_params": { "n": 67 } },
+    "description": "Stamped 68 different Tampa parks.", "rule_type": "parks_count", "rule_params": { "n": 68 } },
   { "slug": "every-tampa-park", "name": "Every Tampa Park", "art": "🏆", "kind": "known",
     "description": "Stamped every park in Tampa.", "rule_type": "all_parks", "rule_params": {} },
   { "slug": "bark-by-the-bay", "name": "Bark by the Bay", "art": "🐕", "kind": "hidden",

@@ -62,7 +62,7 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
   assert.deepEqual(listCities(db).map((c) => c.key), // by sort
     ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa']);
   const parksIn = (key) => count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, key).id);
-  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa'].map(parksIn), [68, 10, 10, 75, 166, 10, 88, 12, 166, 134]);
+  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa'].map(parksIn), [68, 10, 10, 75, 166, 10, 88, 12, 166, 135]);
   assert.equal(cityByKey(db, 'indianapolis').time_zone, 'America/Indianapolis');
   db.prepare("UPDATE city_themes SET tagline = 'Edited', copy = '{}' WHERE key = 'westminster'").run();
   const again = seedCities(db);

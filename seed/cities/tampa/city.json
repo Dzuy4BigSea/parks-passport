@@ -21,7 +21,7 @@
     "official": "the City of Tampa",
     "gary": "I've been wandering Tampa parks and I still find something new on most visits, like a sunset stroll on the Riverwalk or the dog park at Curtis Hixon.",
     "description": "Check in at every Tampa, Florida park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
-    "search_examples": "Curtis Hixon, Al Lopez, Lettuce Lake…",
+    "search_examples": "Curtis Hixon, Al Lopez, Ballast Point…",
     "made_for": "Tampa, the Cigar City"
   },
   "accent": "#C8102E",
@@ -86,7 +86,7 @@
     {
       "slug": "cigar-city",
       "name": "Cigar City",
-      "blurb": "Ybor City’s cigar factories, built by Cuban, Spanish and Italian immigrants, made Tampa famous as the Cigar City.",
+      "blurb": "Ybor City’s cigar factories, where Cuban, Spanish and Italian immigrants rolled cigars by hand, made Tampa famous as the Cigar City.",
       "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M6 30h30l4-4H10z\"/><path d=\"M6 30c-2 0-2-4 0-4\"/><path d=\"M36 30l4-4\"/><path d=\"M12 26v4M18 26v4\"/><path d=\"M40 20c2-3 0-6 2-9M36 20c2-3 0-6 2-9\"/><path d=\"M6 38h36\"/></svg>"
     },
     {

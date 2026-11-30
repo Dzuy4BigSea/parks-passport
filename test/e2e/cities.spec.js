@@ -36,7 +36,7 @@ test('Florida State Parks: 166 parks, the list and a park page are axe clean wit
   await expect(page.locator('.result-count')).toHaveText('166 parks');
 });
 
-test('Tampa: the landing page, 134 parks and a park page are axe clean with no sideways scroll at 375 px', async ({ page }) => {
+test('Tampa: the landing page, 135 parks and a park page are axe clean with no sideways scroll at 375 px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   for (const [url, heading] of [['/tampa', 'Your passport to Tampa parks'], ['/tampa/parks', 'Tampa parks'],
     ['/tampa/parks/curtis-hixon-waterfront-park', 'Curtis Hixon Waterfront Park']]) {
@@ -47,7 +47,7 @@ test('Tampa: the landing page, 134 parks and a park page are axe clean with no s
   }
   await expect(page.locator('.park-manager')).toHaveText('Managed by the City of Tampa');
   await page.goto('/tampa/parks');
-  await expect(page.locator('.result-count')).toHaveText('134 parks');
+  await expect(page.locator('.result-count')).toHaveText('135 parks');
 });
 
 test.describe('at Sigler Park', () => {
