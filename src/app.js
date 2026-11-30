@@ -20,7 +20,7 @@ import { buildEvent, queueEvent, takeEvents, parseConsent, CONSENT_COOKIE } from
 import consentRoutes from './routes/consent.js';
 import { totalPoints } from './domain/points.js';
 import { levelFor } from './domain/levels.js';
-import { getTheme, listCities, nearestCity, cityByKey, cityById } from './domain/city.js';
+import { getTheme, listCities, nearestCity, cityByKey, cityById, NEAR_CITY_M } from './domain/city.js';
 import { cityContext } from './lib/city-context.js';
 import { weeklyStreak, visitDates } from './domain/engagement.js';
 import { homeData } from './domain/home.js';
@@ -85,8 +85,7 @@ export function buildApp({
   app.decorate('secretBox', secretBox); // encrypts the admin-saved SendGrid key
   // app.track(userId, name, params): an analytics event for the user's next page (see lib/analytics.js).
   app.decorate('theme', () => getTheme(db)); // the default city (emails); pages use req.city
-  // Within this distance of a city's center, we offer to switch to it (the home page and city links).
-  const SUGGEST_WITHIN_M = 160_000;
+  const SUGGEST_WITHIN_M = NEAR_CITY_M; // offer a city this close (the home page and city links)
   const AWAY_COOKIE = 'pp_away'; // "Not now" for a day
   app.decorate('geoip', geoip); // lib/geoip.js: { lookup(ip) } or null (nearest-city suggestion off)
   app.decorate('themeAi', themeAi); // Admin › City theme generator (lib/theme-ai.js); null = off

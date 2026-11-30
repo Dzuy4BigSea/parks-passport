@@ -12,7 +12,7 @@ import { levelFor } from '../domain/levels.js';
 import { palsPage, invitePage, deadInvitePage } from '../views/pages/pals.js';
 import { passportPage } from '../views/pages/passport.js';
 import { passportData, cityProgress } from '../domain/passport.js';
-import { listCities, cityByKey } from '../domain/city.js';
+import { listCities, cityByKey, nearbyOtherCity } from '../domain/city.js';
 
 const requestsWithFaces = (db, userId) => {
   const { incoming, outgoing } = palRequests(db, userId);
@@ -122,9 +122,20 @@ export default async function palRoutes(app) {
   app.get('/pals/invite/:token', async (req, reply) => {
     const inviter = inviterForToken(db, req.params.token);
     if (!inviter) return deadLink(req, reply);
-    return reply.page(invitePage({
+    // The link carries the inviter's city (?city=, for the share preview). A new visitor whose IP
+    // clearly puts them near another city gets that city instead: this page, and their home city
+    // when they sign up (it's remembered). Members keep their own city.
+    let invitedFrom = null;
+    const near = !req.user && req.cityAsked && app.geoip ? nearbyOtherCity(db, app.geoip.lookup(req.ip), req.city) : null;
+    if (near) {
+      invitedFrom = req.city;
+      req.city = near;
+      reply.rememberCity(near);
+    }
+    return reply.page({ city: req.city, ...invitePage({
       inviter: withFaces(db, req.user?.id ?? null, [inviter])[0], user: req.user, csrf: req.csrfToken(), token: req.params.token, state: inviteState(inviter, req.user),
-    }));
+      city: req.city, invitedFrom,
+    }) });
   });
 
   app.post('/pals/invite/:token/accept', { preHandler: requireUser }, async (req, reply) => {
