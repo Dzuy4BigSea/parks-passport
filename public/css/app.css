@@ -1967,3 +1967,10 @@ svg.gary-art { height: auto; }
 
 /* Who runs a park (city, county or state): a quiet reference on the park page. */
 .park-manager { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Closed or partly closed (e.g. after a storm): a small tag on the card, a note on the park page. */
+.closure-tag { align-self: flex-start; margin: 0.15rem 0 0.2rem; padding: 0.1rem 0.5rem; border-radius: 3px; font: 700 0.72rem/1.5 var(--sans); text-transform: uppercase; letter-spacing: 0.05em; }
+.closure-tag.is-partial, .closure-note.is-partial { background: var(--sun-tint); color: #6b4700; }
+.closure-tag.is-closed, .closure-note.is-closed { background: var(--pink-tint); color: var(--pink-ink); }
+.closure-note { margin: 0.6rem 0 0.2rem; padding: 0.55rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.92rem; line-height: 1.4; }
+.closure-note a { color: inherit; font-weight: 600; }

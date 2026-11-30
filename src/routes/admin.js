@@ -497,5 +497,6 @@ function formPark(body) {
     name: body.name, slug: body.slug, address: body.address, phone: body.phone, lat: body.lat, lng: body.lng,
     checkin_radius_m: body.checkin_radius_m, loop_mi: body.loop_mi, city_url: body.city_url, active: body.active === '1' ? 1 : 0,
     needs_pin: body.needs_pin === '1' ? 1 : 0, categories: [].concat(body.categories || []),
+    closure: body.closure, closure_note: body.closure_note,
   };
 }

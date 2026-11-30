@@ -13,6 +13,7 @@ import { nextLine } from '../nextup.js';
 import { activitiesPanel } from '../activities.js';
 import { adCard } from '../ads.js';
 import { cityPath, parkPath } from '../urls.js';
+import { CLOSURES } from '../../domain/csv-import.js';
 import { saveButton } from '../save-button.js';
 
 // Confetti particles for the celebration: angles and distances, decorative only.
@@ -143,6 +144,7 @@ export function parkPage({ park, user = null, csrf = '', today = '', myVisits = 
     ${park.address ? html`<p class="address">${park.address}</p>` : ''}
     ${park.phone ? html`<p><a href="${telHref(park.phone)}">${park.phone}</a></p>` : ''}
     ${park.managed_by || theme.copy?.manager ? html`<p class="park-manager">Managed by ${park.managed_by || theme.copy.manager}</p>` : ''}
+    ${CLOSURES[park.closure] ? html`<p class="closure-note is-${park.closure}"><strong>${CLOSURES[park.closure]}.</strong>${park.closure_note ? html` ${park.closure_note}` : ''}${park.city_url ? html` <a href="${park.city_url}">Check the latest</a>` : ''}</p>` : ''}
     <div class="park-pills">
       ${user ? (myVisits.length
         ? html`<span class="pill pill-stamped">✓ Stamped ${myVisits.length === 1 ? 'once' : `${myVisits.length} times`}</span>`

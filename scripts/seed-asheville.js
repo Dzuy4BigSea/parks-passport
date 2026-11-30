@@ -3,10 +3,12 @@
 //   node scripts/seed-asheville.js
 // The directory page embeds every location as JSON (name, link, features, type, pin), so no
 // geocoding is needed; each park's own page gives its street address ("Get Directions").
+// Closures (closure, closure_note) are written by hand: the run keeps the ones already in the file and
+// prints each page's "Alerts" so they can be checked (after Tropical Storm Helene, several are closed).
 // Never run in production.
 import fs from 'node:fs';
 import path from 'node:path';
-import { stringifyCsv } from '../src/lib/csv.js';
+import { parseCsv, stringifyCsv } from '../src/lib/csv.js';
 import { PARK_CSV_COLUMNS } from '../src/domain/csv-import.js';
 
 const DIRECTORY_URL = 'https://www.ashevillenc.gov/locations/?avl_department=parks-recreation';
@@ -86,19 +88,31 @@ export function parkRows(locations) {
   });
 }
 
+/** The bullet points under a park page's "Alerts" heading, as plain text. */
+export const alertsFrom = (page) => {
+  const box = (page.match(/Alerts<\/h3>([\s\S]*?)(?:<h3|<hr|<\/div>)/) || [])[1] || '';
+  return [...box.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => decode(m[1].replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim()).filter(Boolean);
+};
+
 /** The street address from a park page's "Get Directions" link, or ''. */
 export const addressFrom = (page) => decode((page.match(/maps\/dir\/\?api=1&(?:amp;)?destination=([^"&]+)/) || [])[1] || '');
 
 async function main() {
   const rows = parkRows(parseDirectory(await get(DIRECTORY_URL)));
   console.log(`${rows.length} parks`);
+  const before = new Map(fs.existsSync(OUT) ? parseCsv(fs.readFileSync(OUT, 'utf8')).map((r) => [r.slug, r]) : []);
   for (const r of rows) {
     await sleep(1000);
-    r.address = addressFrom(await get(r.city_url));
+    const page = await get(r.city_url);
+    r.address = addressFrom(page);
     if (!r.address) console.warn(`  ! ${r.slug}: no address on its page`);
+    r.closure = before.get(r.slug)?.closure || '';
+    r.closure_note = before.get(r.slug)?.closure_note || '';
+    const alerts = alertsFrom(page);
+    if (alerts.length || r.closure) console.log(`  ${r.slug} [${r.closure || 'open'}]\n${alerts.map((a) => `    - ${a}`).join('\n')}`);
   }
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, stringifyCsv(PARK_CSV_COLUMNS, rows));
+  fs.writeFileSync(OUT, stringifyCsv([...PARK_CSV_COLUMNS, 'closure', 'closure_note'], rows));
   console.log(`Wrote ${rows.length} rows to ${path.relative(process.cwd(), OUT)}`);
 }
 

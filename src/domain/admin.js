@@ -35,12 +35,15 @@ export function saveParkFromForm(db, id, form, { now = new Date(), city = null }
     slug: f('slug').trim(), name: f('name'), address: f('address'), phone: f('phone'),
     lat: f('lat').trim(), lng: f('lng').trim(), checkin_radius_m: f('checkin_radius_m').trim(),
     categories: cats.join('|'), city_url: f('city_url'), needs_pin: form.needs_pin === '1' ? '1' : '0',
+    closure: f('closure'), closure_note: f('closure_note'),
   }, home.bounds ? { name: home.name, bounds: home.bounds } : undefined);
   if (error) return { error: error.charAt(0).toUpperCase() + error.slice(1) + '.' };
   const loopRaw = f('loop_mi').trim();
   const loop = loopRaw === '' ? null : Number(loopRaw);
   if (loop !== null && !(loop >= 0.1 && loop <= 20)) return { error: 'Walking loop must be from 0.1 to 20 miles, or empty.' };
   park.loop_mi = loop === null ? null : Math.round(loop * 10) / 10;
+  if (!park.closure) park.closure_note = null; // "Open" drops the old note
+
   const clash = db.prepare('SELECT id FROM parks WHERE city_id = ? AND slug = ? AND id IS NOT ?').get(cityId, park.slug, id);
   if (clash) return { error: 'Another park already uses that slug.' };
   const active = form.active === '1' ? 1 : 0;
@@ -49,12 +52,12 @@ export function saveParkFromForm(db, id, form, { now = new Date(), city = null }
     let parkId = id;
     if (id) {
       db.prepare(`UPDATE parks SET slug=@slug, name=@name, address=@address, phone=@phone, lat=@lat, lng=@lng,
-        checkin_radius_m=@checkin_radius_m, loop_mi=@loop_mi, city_url=@city_url, needs_pin=@needs_pin, active=@active, updated_at=@ts
-        WHERE id=@id`).run({ ...park, active, ts, id });
+        checkin_radius_m=@checkin_radius_m, loop_mi=@loop_mi, city_url=@city_url, needs_pin=@needs_pin, closure=@closure,
+        closure_note=@closure_note, active=@active, updated_at=@ts WHERE id=@id`).run({ ...park, active, ts, id });
     } else {
       parkId = db.prepare(`INSERT INTO parks (city_id, slug, name, address, phone, lat, lng, checkin_radius_m, loop_mi, city_url,
-        needs_pin, active, created_at, updated_at) VALUES (@city_id, @slug, @name, @address, @phone, @lat, @lng,
-        @checkin_radius_m, @loop_mi, @city_url, @needs_pin, @active, @ts, @ts)`).run({ ...park, city_id: cityId, active, ts }).lastInsertRowid;
+        needs_pin, closure, closure_note, active, created_at, updated_at) VALUES (@city_id, @slug, @name, @address, @phone, @lat, @lng,
+        @checkin_radius_m, @loop_mi, @city_url, @needs_pin, @closure, @closure_note, @active, @ts, @ts)`).run({ ...park, city_id: cityId, active, ts }).lastInsertRowid;
     }
     db.prepare('DELETE FROM park_categories WHERE park_id = ?').run(parkId);
     const add = db.prepare('INSERT INTO park_categories (park_id, category) VALUES (?, ?)');
