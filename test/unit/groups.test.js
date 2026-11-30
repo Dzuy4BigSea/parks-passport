@@ -315,6 +315,14 @@ test('Admin › Groups: admins see every group and can edit, re-code, hand on, r
   page = (await boss.c.get(`/admin/groups/${id}`)).body;
   for (const name of ['ana', 'ben', 'cat']) assert.match(page, new RegExp(`@${name}`));
   assert.ok(!members('Run Club').includes('boss')); // looking doesn't make the admin a member
+  // Someone asking to join is listed by name; the member's own admin page lists their groups.
+  db.prepare("UPDATE member_groups SET join_mode = 'ask' WHERE id = ?").run(id);
+  await people.dee.c.post('/groups/join', { code: code('Run Club') });
+  db.prepare("UPDATE member_groups SET join_mode = 'open' WHERE id = ?").run(id);
+  assert.match((await boss.c.get(`/admin/groups/${id}`)).body, /Asking to join \(1\)[\s\S]*dee/);
+  page = (await boss.c.get(`/admin/users/${ana.id}/groups`)).body;
+  assert.match(page, /Their groups \(2\)/);
+  assert.match(page, /Run Club<\/a> <span class="flag">Owner/);
 
   // Edit (the join mode stays the owner's), and a new code.
   assert.equal((await boss.c.post(`/admin/groups/${id}`, { name: '', emoji: '🏃' })).statusCode, 422);

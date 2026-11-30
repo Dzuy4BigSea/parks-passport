@@ -651,6 +651,10 @@ ${group.description ? html`<p>${group.description}</p>` : ''}
 </table></div>
 <p class="hint">${others.length ? 'Removing the owner hands the group to the member who has been in it longest.' : 'Removing the only member ends the group.'} Removed members aren\u2019t told, and keep any team badges.</p>
 
+${requests.length ? html`<h2>Asking to join (${requests.length})</h2>
+<ul>${requests.map((r) => html`<li>${r.display_name} <span class="muted">\u00b7 ${dateOf(r.created_at)}</span></li>`)}</ul>
+<p class="hint">The owner approves or declines them.</p>` : ''}
+
 <h2>Goal</h2>
 ${goal ? html`<p>${goal.title}: <strong>${goal.total}</strong> of ${goal.target} ${GOAL_METRICS[goal.metric]}, until ${dateOf(goal.ends_at)}${goal.badge_name ? ` (${goal.badge_name})` : ''}.</p>
 <form method="post" action="/admin/groups/${group.id}/goal/stop" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-small">Stop the goal</button> <span class="hint">No badge is given.</span></form>` : html`<p>No goal under way.</p>`}
@@ -658,7 +662,7 @@ ${goal ? html`<p>${goal.title}: <strong>${goal.total}</strong> of ${goal.target}
 <h2 id="edit-h">Name and description</h2>
 <p class="hint">For a name or description that breaks the rules. The owner isn\u2019t told.</p>
 ${errorSummary(errors, { name: 'Group name', emoji: 'Emoji', description: 'What the group is about' })}
-<form method="post" action="/admin/groups/${group.id}" class="card-form admin-form" novalidate>
+<form method="post" action="/admin/groups/${group.id}#edit-h" class="card-form admin-form" novalidate>
   ${csrfField(csrf)}
   ${groupFields({ values: v, errors })}
   <button type="submit" class="btn btn-primary">Save</button>
