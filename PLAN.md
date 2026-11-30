@@ -597,3 +597,13 @@ form), and the cards and park page at 375 px with axe.
 
 Checks: `test/unit/groups.test.js` (404 for non-admins, every action, removing the owner hands on,
 the last one out ends it), the admin group pages at 375 px with axe in `test/e2e/groups.spec.js`.
+
+### M47 — Group co-admins (Flow 23)
+- Migration 037 (`group_members.role`: 'member' or 'admin'). The owner makes members co-admins on
+  the group page; co-admins answer requests (and get those notifications and join news), remove
+  plain members and set or stop goals. Owner-only: edit, code, co-admins, hand on, end. Handing on
+  keeps the old owner as a co-admin; when an owner leaves, a co-admin takes over first.
+  Admin › Groups flags co-admins and makes or unmakes them.
+
+Checks: `test/unit/groups.test.js` (every co-admin power and every owner-only 404, notifications,
+hand-on order, Admin › Groups), the groups e2e at 375 px with axe.

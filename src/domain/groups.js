@@ -35,14 +35,22 @@ export function groupAllowance(db, user) {
 }
 
 /** The member's groups, for the groups page and the home card. */
-export const myGroups = (db, userId) => db.prepare(`SELECT g.*, (g.owner_id = ?) AS is_owner,
+export const myGroups = (db, userId) => db.prepare(`SELECT g.*, (g.owner_id = ?) AS is_owner, (g.owner_id = gm.user_id OR gm.role = 'admin') AS can_manage,
     (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS members,
     (SELECT COUNT(*) FROM group_requests r WHERE r.group_id = g.id) AS requests
   FROM group_members gm JOIN member_groups g ON g.id = gm.group_id WHERE gm.user_id = ? ORDER BY g.name COLLATE NOCASE`).all(userId, userId);
 
 /** A group this member is in (else null: the page is a 404 for anyone else). */
-export const groupForMember = (db, groupId, userId) => db.prepare(`SELECT g.*, (g.owner_id = ?) AS is_owner FROM member_groups g
+export const groupForMember = (db, groupId, userId) => db.prepare(`SELECT g.*, (g.owner_id = ?) AS is_owner,
+    (g.owner_id = gm.user_id OR gm.role = 'admin') AS can_manage FROM member_groups g
   JOIN group_members gm ON gm.group_id = g.id AND gm.user_id = ? WHERE g.id = ?`).get(userId, userId, groupId) || null;
+
+/** The owner and co-admins: they answer requests and hear about joins. */
+export const managersOf = (db, groupId) => db.prepare(`SELECT gm.user_id FROM group_members gm JOIN member_groups g ON g.id = gm.group_id
+  WHERE gm.group_id = ? AND (gm.user_id = g.owner_id OR gm.role = 'admin') ORDER BY gm.user_id`).pluck().all(groupId);
+const notifyManagers = (db, groupId, note, opts, skip = null) => {
+  for (const id of managersOf(db, groupId)) if (id !== skip) notify(db, id, note, opts);
+};
 
 export const isMember = (db, groupId, userId) => Boolean(db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?').get(groupId, userId));
 
@@ -120,22 +128,25 @@ export function joinWithCode(db, user, group, { now = new Date() } = {}) {
   if (!roomFor(db, user)) return { error: 'full' };
   if (group.join_mode === 'open') {
     addMember(db, group.id, user.id, now);
-    if (group.owner_id) notify(db, group.owner_id, { kind: 'group_joined', text: `{actor} joined ${group.name}.`, link: `/groups/${group.id}`, actorId: user.id }, { now });
+    notifyManagers(db, group.id, { kind: 'group_joined', text: `{actor} joined ${group.name}.`, link: `/groups/${group.id}`, actorId: user.id }, { now }, user.id);
     return { joined: true };
   }
   if (db.prepare('SELECT 1 FROM group_requests WHERE group_id = ? AND user_id = ?').get(group.id, user.id)) return { error: 'asked' };
   db.prepare('INSERT INTO group_requests (group_id, user_id, created_at) VALUES (?, ?, ?)').run(group.id, user.id, iso(now));
-  if (group.owner_id) notify(db, group.owner_id, { kind: 'group_request', text: `{actor} asked to join ${group.name}.`, link: `/groups/${group.id}#requests`, actorId: user.id }, { now });
+  notifyManagers(db, group.id, { kind: 'group_request', text: `{actor} asked to join ${group.name}.`, link: `/groups/${group.id}#requests`, actorId: user.id }, { now });
   return { asked: true };
 }
 
-/** Owner answers an "ask to join". Returns 'approved' | 'declined' | 'full' (kept: they're in too many groups) | null. */
-export function answerRequest(db, group, userId, approve, { now = new Date() } = {}) {
+/** The owner or a co-admin answers an "ask to join"; the other managers hear who joined. Returns 'approved' | 'declined' | 'full' (kept: they're in too many groups) | null. */
+export function answerRequest(db, group, userId, approve, { now = new Date(), by = null } = {}) {
   if (!db.prepare('SELECT 1 FROM group_requests WHERE group_id = ? AND user_id = ?').get(group.id, userId)) return null;
   if (approve && !roomFor(db, { id: userId })) return 'full';
   if (approve) {
     addMember(db, group.id, userId, now);
     notify(db, userId, { kind: 'group_joined', text: `You're in ${group.name}.`, link: `/groups/${group.id}` }, { now });
+    for (const id of managersOf(db, group.id)) {
+      if (id !== by && id !== userId) notify(db, id, { kind: 'group_joined', text: `{actor} joined ${group.name}.`, link: `/groups/${group.id}`, actorId: userId }, { now });
+    }
     return 'approved';
   }
   db.prepare('DELETE FROM group_requests WHERE group_id = ? AND user_id = ?').run(group.id, userId);
@@ -169,11 +180,11 @@ export function answerInvite(db, user, groupId, accept, { now = new Date() } = {
   if (!roomFor(db, user)) return { error: 'full' };
   addMember(db, groupId, user.id, now);
   const group = db.prepare('SELECT id, name, owner_id FROM member_groups WHERE id = ?').get(groupId);
-  if (group?.owner_id && group.owner_id !== user.id) notify(db, group.owner_id, { kind: 'group_joined', text: `{actor} joined ${group.name}.`, link: `/groups/${group.id}`, actorId: user.id }, { now });
+  if (group) notifyManagers(db, group.id, { kind: 'group_joined', text: `{actor} joined ${group.name}.`, link: `/groups/${group.id}`, actorId: user.id }, { now }, user.id);
   return { joined: true };
 }
 
-/** Leaving: an owner hands the group to the longest-standing member; the last one out ends it. */
+/** Leaving: an owner hands the group to a co-admin, else the longest-standing member; the last one out ends it. */
 export function leaveGroup(db, user, group) {
   db.transaction(() => {
     db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(group.id, user.id);
@@ -182,9 +193,13 @@ export function leaveGroup(db, user, group) {
 }
 
 function handOn(db, groupId, leaverId) {
-  const next = db.prepare('SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ? ORDER BY joined_at, user_id LIMIT 1').pluck().get(groupId, leaverId);
-  if (next) db.prepare('UPDATE member_groups SET owner_id = ? WHERE id = ?').run(next, groupId);
-  else db.prepare('DELETE FROM member_groups WHERE id = ?').run(groupId);
+  // Co-admins first, then the longest-standing member.
+  const next = db.prepare(`SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?
+    ORDER BY role = 'admin' DESC, joined_at, user_id LIMIT 1`).pluck().get(groupId, leaverId);
+  if (next) {
+    db.prepare('UPDATE member_groups SET owner_id = ? WHERE id = ?').run(next, groupId);
+    db.prepare("UPDATE group_members SET role = 'member' WHERE group_id = ? AND user_id = ?").run(groupId, next);
+  } else db.prepare('DELETE FROM member_groups WHERE id = ?').run(groupId);
 }
 
 /** Before an account is deleted: groups it owns pass to their longest-standing member, or end. */
@@ -192,12 +207,35 @@ export function handOnGroupsOf(db, userId) {
   for (const id of db.prepare('SELECT id FROM member_groups WHERE owner_id = ?').pluck().all(userId)) handOn(db, id, userId);
 }
 
-export const removeMember = (db, group, userId) => (userId !== group.owner_id
-  && db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(group.id, userId).changes > 0);
+/** The owner removes anyone else; a co-admin removes members who aren't the owner or a co-admin. */
+export function removeMember(db, group, userId) {
+  if (userId === group.owner_id) return false;
+  const role = db.prepare('SELECT role FROM group_members WHERE group_id = ? AND user_id = ?').pluck().get(group.id, userId);
+  if (!role || (role === 'admin' && !group.is_owner)) return false;
+  return db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(group.id, userId).changes > 0;
+}
+
+/**
+ * The owner (or a site admin) makes a member a co-admin, or a co-admin a member again.
+ * Returns 'changed' | 'same' (they already were) | null (not a member, or the owner).
+ */
+export function setMemberRole(db, group, userId, role) {
+  if (userId === group.owner_id || !['member', 'admin'].includes(role)) return null;
+  const now = db.prepare('SELECT role FROM group_members WHERE group_id = ? AND user_id = ?').pluck().get(group.id, userId);
+  if (!now) return null;
+  if (now === role) return 'same';
+  db.prepare('UPDATE group_members SET role = ? WHERE group_id = ? AND user_id = ?').run(role, group.id, userId);
+  return 'changed';
+}
 
 export function transferOwnership(db, group, userId) {
   if (!isMember(db, group.id, userId) || userId === group.owner_id) return false;
-  db.prepare('UPDATE member_groups SET owner_id = ? WHERE id = ?').run(userId, group.id);
+  db.transaction(() => {
+    db.prepare('UPDATE member_groups SET owner_id = ? WHERE id = ?').run(userId, group.id);
+    db.prepare("UPDATE group_members SET role = 'member' WHERE group_id = ? AND user_id = ?").run(group.id, userId);
+    // The one who handed it on stays on as a co-admin.
+    if (group.owner_id) db.prepare("UPDATE group_members SET role = 'admin' WHERE group_id = ? AND user_id = ?").run(group.id, group.owner_id);
+  })();
   return true;
 }
 
@@ -219,7 +257,7 @@ export function endGroup(db, group, { now = new Date(), byAdmin = false } = {}) 
  * level), best first. No locations, photos, reviews or visits, whatever anyone's visibility.
  */
 export function memberBoard(db, groupId) {
-  return db.prepare(`SELECT u.id, u.display_name, u.handle, gm.joined_at,
+  return db.prepare(`SELECT u.id, u.display_name, u.handle, gm.joined_at, gm.role,
       (SELECT COUNT(DISTINCT v.park_id) FROM visits v WHERE v.user_id = u.id) AS parks,
       (SELECT COUNT(*) FROM visits v WHERE v.user_id = u.id) AS checkins,
       (SELECT COUNT(*) FROM user_badges ub WHERE ub.user_id = u.id) AS badges
@@ -268,7 +306,7 @@ export const groupForAdmin = (db, groupId) => db.prepare(`SELECT g.*, u.display_
   LEFT JOIN users u ON u.id = g.owner_id WHERE g.id = ?`).get(groupId) || null;
 
 /** The groups a member is in, for Admin › Members › Groups. */
-export const groupsOfMember = (db, userId) => db.prepare(`SELECT g.id, g.name, g.emoji, (g.owner_id = ?) AS is_owner FROM group_members gm
+export const groupsOfMember = (db, userId) => db.prepare(`SELECT g.id, g.name, g.emoji, (g.owner_id = ?) AS is_owner, gm.role FROM group_members gm
   JOIN member_groups g ON g.id = gm.group_id WHERE gm.user_id = ? ORDER BY g.name COLLATE NOCASE`).all(userId, userId);
 
 /**

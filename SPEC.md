@@ -731,7 +731,13 @@ Done when:
 - [ ] **Owners:** can edit the group, choose what the code does, make a new code, approve or
       decline requests, remove a member, hand the group to a member and end it (members are
       told). An owner who leaves, or deletes their account, hands it to the longest-standing
-      member; the last one out ends it.
+      member (a co-admin first); the last one out ends it.
+- [ ] **Co-admins:** a group can have several. The owner makes a member a co-admin (and back).
+      Co-admins approve or decline requests (they get the request notifications too, and hear
+      about joins), remove members who aren't the owner or a co-admin, and set or stop the goal.
+      Only the owner edits the group, chooses what the code does, makes a new code, makes or
+      unmakes co-admins, hands the group on and ends it. An owner who hands the group on stays
+      on as a co-admin. The group page flags the owner and co-admins.
 - [ ] **Home:** the signed-in home has a "Your groups" card: my groups, or how to join one with a
       code and how close I am to Troop Leader. Group news (invites, requests, approvals, joins, a
       group ending) goes in the notification center.
@@ -741,7 +747,7 @@ Done when:
       what the code does and when it started. A group's admin page shows its members (with
       join dates and counts), code and link, requests and invites open, and the goal under way.
       An admin can edit its name, emoji and description, make a new code, make a member the
-      owner, remove any member (removing the owner hands the group on, as if they left; the last
+      owner or a co-admin (and back), remove any member (removing the owner hands the group on, as if they left; the last
       one out ends it), stop the goal and end the group (every member, owner too, is told).
       Looking doesn't make the admin a member. Admin › Members › Groups lists the member's groups.
 

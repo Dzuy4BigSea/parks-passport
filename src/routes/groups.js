@@ -4,7 +4,7 @@ import { createRateLimiter } from '../lib/rate-limit.js';
 import {
   groupAllowance, myGroups, groupForMember, groupByCode, createGroup, updateGroup, regenerateGroupCode,
   joinWithCode, answerRequest, invitePal, invitesFor, answerInvite, leaveGroup, removeMember, transferOwnership,
-  endGroup, memberBoard, requestsFor, invitablePals, isMember,
+  endGroup, memberBoard, requestsFor, invitablePals, isMember, setMemberRole,
 } from '../domain/groups.js';
 import { groupsPage, groupPage, joinGroupPage } from '../views/pages/groups.js';
 import { currentGoal, goalProgress, setGoal, stopGoal, teamBadges, availableTemplates } from '../domain/group-goals.js';
@@ -23,7 +23,7 @@ export default async function groupRoutes(app) {
     csrf: req.csrfToken(), groups: myGroups(db, req.user.id), invites: invitesFor(db, req.user.id), allowance: groupAllowance(db, req.user), ...extra,
   });
   const NOTICES = {
-    created: 'Your group is ready. Invite your Park Pals or share its code.', asked: 'Asked. The owner will see your request.',
+    created: 'Your group is ready. Invite your Park Pals or share its code.', asked: 'Asked. The owner or a co-admin will see your request.',
     joined: "You're in.", left: 'You left the group.', ended: 'The group has ended.', declined: 'Invite declined.',
   };
 
@@ -94,13 +94,14 @@ export default async function groupRoutes(app) {
   };
   const showGroup = (req, group, extra = {}) => groupPage({
     csrf: req.csrfToken(), group, me: req.user, board: memberBoard(db, group.id),
-    requests: group.is_owner ? requestsFor(db, group.id) : [], pals: invitablePals(db, group.id, req.user.id), baseUrl: app.config.baseUrl,
+    requests: group.can_manage ? requestsFor(db, group.id) : [], pals: invitablePals(db, group.id, req.user.id), baseUrl: app.config.baseUrl,
     ...goalView(group), ...extra,
   });
   const GROUP_NOTICES = {
     created: NOTICES.created, joined: NOTICES.joined, invited: 'Invite sent. They’ll see it in their notifications.', saved: 'Saved.',
     code: 'New code made. The old code and link no longer work.', approved: 'Approved. They’re in.', declined: 'Request declined.',
-    removed: 'Removed from the group.', owner: 'They run the group now.', goal: 'Goal set. Go team!', stopped: 'Goal stopped.',
+    removed: 'Removed from the group.', owner: 'They run the group now. You\u2019re a co-admin.', admin: 'They\u2019re a co-admin now.', member: 'They\u2019re no longer a co-admin.',
+    same_admin: 'They\u2019re already a co-admin.', same_member: 'They aren\u2019t a co-admin.', goal: 'Goal set. Go team!', stopped: 'Goal stopped.',
     suggested: 'Thanks! Your idea went to the Parks Passport team.',
   };
 
@@ -139,6 +140,11 @@ export default async function groupRoutes(app) {
     const group = memberGroup(req);
     return group?.is_owner ? group : null;
   };
+  // The owner or a co-admin: requests, removing members, goals.
+  const managedGroup = (req) => {
+    const group = memberGroup(req);
+    return group?.can_manage ? group : null;
+  };
   app.post('/groups/:id/settings', { preHandler: requireUser }, async (req, reply) => {
     const group = ownedGroup(req);
     if (!group) return reply.callNotFound();
@@ -154,24 +160,28 @@ export default async function groupRoutes(app) {
   });
   for (const action of ['approve', 'decline']) {
     app.post(`/groups/:id/requests/:userId/${action}`, { preHandler: requireUser }, async (req, reply) => {
-      const group = ownedGroup(req);
-      const result = group ? answerRequest(db, group, id(req.params.userId), action === 'approve', { now: now() }) : null;
+      const group = managedGroup(req);
+      const result = group ? answerRequest(db, group, id(req.params.userId), action === 'approve', { now: now(), by: req.user.id }) : null;
       if (!result) return reply.callNotFound();
       if (result === 'full') return reply.code(422).page(showGroup(req, group, { notice: 'They\u2019re in as many groups as they can be right now, so they can\u2019t join. Their request is still here.' }));
       if (req.body.from === 'notifications') return reply.redirect(`/notifications?done=group_${result}`, 303);
       return reply.redirect(`/groups/${group.id}?done=${result}#requests`, 303);
     });
   }
+  // Remove (owner or co-admin); make owner, make or unmake a co-admin (owner only).
   app.post('/groups/:id/members', { preHandler: requireUser }, async (req, reply) => {
-    const group = ownedGroup(req);
+    const action = ['owner', 'admin', 'member'].includes(req.body.action) ? req.body.action : 'remove';
+    const group = action === 'remove' ? managedGroup(req) : ownedGroup(req);
     const userId = id(req.body.user_id);
     if (!group) return reply.callNotFound();
-    const ok = req.body.action === 'owner' ? transferOwnership(db, group, userId) : removeMember(db, group, userId);
+    const ok = action === 'owner' ? transferOwnership(db, group, userId)
+      : action === 'remove' ? removeMember(db, group, userId) : setMemberRole(db, group, userId, action);
     if (!ok) return reply.callNotFound();
-    return reply.redirect(`/groups/${group.id}?done=${req.body.action === 'owner' ? 'owner' : 'removed'}`, 303);
+    if (ok === 'same') return reply.redirect(`/groups/${group.id}?done=same_${action}`, 303);
+    return reply.redirect(`/groups/${group.id}?done=${action === 'remove' ? 'removed' : action}`, 303);
   });
   app.post('/groups/:id/goal', { preHandler: requireUser }, async (req, reply) => {
-    const group = ownedGroup(req);
+    const group = managedGroup(req);
     if (!group) return reply.callNotFound();
     const form = { template: str(req.body.template), metric: str(req.body.metric), target: str(req.body.target), days: str(req.body.days), badge_id: str(req.body.badge_id) };
     const result = setGoal(db, group, form, { now: now() });
@@ -180,7 +190,7 @@ export default async function groupRoutes(app) {
     return reply.redirect(`/groups/${group.id}?done=goal#goal`, 303);
   });
   app.post('/groups/:id/goal/stop', { preHandler: requireUser }, async (req, reply) => {
-    const group = ownedGroup(req);
+    const group = managedGroup(req);
     if (!group || !stopGoal(db, group.id, { now: now() })) return reply.callNotFound();
     return reply.redirect(`/groups/${group.id}?done=stopped#goal`, 303);
   });

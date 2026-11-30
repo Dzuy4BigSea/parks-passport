@@ -34,7 +34,7 @@ test('a Troop Leader starts a group; a friend asks with the code and is approved
   await friend.goto('/groups');
   await friend.getByLabel('Group code').fill(code);
   await friend.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(friend.getByRole('status')).toHaveText('Asked. The owner will see your request.');
+  await expect(friend.getByRole('status')).toHaveText('Asked. The owner or a co-admin will see your request.');
 
   await page.reload();
   await page.getByRole('button', { name: 'Approve Finn Friend' }).click();
@@ -44,6 +44,17 @@ test('a Troop Leader starts a group; a friend asks with the code and is approved
   await expect(friend.locator('.groups-mini')).toContainText('Sunrise Run Club');
   await friend.getByRole('link', { name: 'Sunrise Run Club' }).click();
   await expect(friend.locator('.group-board li')).toHaveCount(2);
+  await expectNoAxeViolations(friend);
+  expect(await friend.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // The owner makes Finn a co-admin: Finn now answers requests, but doesn't get the group settings.
+  await page.getByLabel('Member', { exact: true }).selectOption({ label: 'Finn Friend' });
+  await page.getByRole('button', { name: 'Make them a co-admin' }).click();
+  await expect(page.getByRole('status')).toHaveText('They’re a co-admin now.');
+  await friend.reload();
+  await expect(friend.locator('.group-board')).toContainText('Co-admin');
+  await expect(friend.getByRole('heading', { name: /Requests to join/ })).toBeVisible();
+  await expect(friend.getByRole('heading', { name: 'Group settings' })).toHaveCount(0);
   await expectNoAxeViolations(friend);
   expect(await friend.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

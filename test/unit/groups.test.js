@@ -362,3 +362,90 @@ test('Admin › Groups: admins see every group and can edit, re-code, hand on, r
   assert.equal(groupId('Book Walk'), undefined);
   assert.equal(kinds('ana').filter((k) => k === 'group_ended').length, 2); // told this one ended too
 });
+
+test('co-admins: the owner makes them; they answer requests, remove members and set goals, but only the owner runs the group', async () => {
+  const { db, people, groupId, code, members, kinds } = await world();
+  const { ana, ben, cat, dee, boss } = people;
+  addMissingBadges(db, JSON.parse(fs.readFileSync(SEED_TEAM_BADGES_JSON, 'utf8')));
+  db.prepare('UPDATE users SET group_create_limit = 3 WHERE id = ?').run(ana.id);
+  await ana.c.post('/groups', { name: 'Run Club', emoji: '🏃' });
+  const id = groupId('Run Club');
+  db.prepare("UPDATE member_groups SET join_mode = 'open' WHERE id = ?").run(id);
+  for (const who of [ben, cat]) await who.c.post('/groups/join', { code: code('Run Club') });
+  db.prepare("UPDATE member_groups SET join_mode = 'ask' WHERE id = ?").run(id);
+  const role = (who) => db.prepare('SELECT role FROM group_members WHERE group_id = ? AND user_id = ?').pluck().get(id, people[who].id);
+
+  // Only the owner makes co-admins.
+  assert.equal((await cat.c.post(`/groups/${id}/members`, { user_id: String(ben.id), action: 'admin' })).statusCode, 404);
+  assert.equal((await ana.c.post(`/groups/${id}/members`, { user_id: String(ben.id), action: 'admin' })).headers.location, `/groups/${id}?done=admin`);
+  assert.equal(role('ben'), 'admin');
+  assert.match((await cat.c.get(`/groups/${id}`)).body, /ben<\/strong> <span class="flag">Co-admin/);
+
+  // A request reaches the owner and the co-admin; the co-admin approves it.
+  await dee.c.post('/groups/join', { code: code('Run Club') });
+  assert.ok(kinds('ana').includes('group_request'));
+  assert.ok(kinds('ben').includes('group_request'));
+  assert.ok(!kinds('cat').includes('group_request'));
+  assert.match((await ben.c.get('/notifications')).body, /Approve/);
+  assert.equal((await cat.c.post(`/groups/${id}/requests/${dee.id}/approve`)).statusCode, 404);
+  const joinedBefore = kinds('ana').filter((k) => k === 'group_joined').length;
+  assert.equal((await ben.c.post(`/groups/${id}/requests/${dee.id}/approve`)).headers.location, `/groups/${id}?done=approved#requests`);
+  assert.deepEqual(members('Run Club'), ['ana', 'ben', 'cat', 'dee']);
+  // The owner hears who the co-admin let in; the co-admin who approved isn't told about their own approval.
+  assert.equal(kinds('ana').filter((k) => k === 'group_joined').length, joinedBefore + 1);
+  assert.ok(!kinds('ben').includes('group_joined'));
+  // Asking an owner or co-admin to make an existing co-admin a co-admin again changes nothing, and says so.
+  assert.equal((await ana.c.post(`/groups/${id}/members`, { user_id: String(ben.id), action: 'admin' })).headers.location, `/groups/${id}?done=same_admin`);
+  assert.equal((await ana.c.post(`/groups/${id}/members`, { user_id: String(cat.id), action: 'member' })).headers.location, `/groups/${id}?done=same_member`);
+
+  // A co-admin sets and stops goals, but can't edit the group, make a code, end it or hand it on.
+  assert.equal((await ben.c.post(`/groups/${id}/goal`, { template: 'kickoff' })).statusCode, 303);
+  assert.equal((await ben.c.post(`/groups/${id}/goal/stop`)).statusCode, 303);
+  assert.equal((await cat.c.post(`/groups/${id}/goal`, { template: 'kickoff' })).statusCode, 404);
+  for (const [url, body] of [[`/groups/${id}/settings`, { name: 'Mine', emoji: '🏃' }], [`/groups/${id}/code`, {}], [`/groups/${id}/end`, {}],
+    [`/groups/${id}/members`, { user_id: String(cat.id), action: 'owner' }], [`/groups/${id}/members`, { user_id: String(cat.id), action: 'admin' }]]) {
+    assert.equal((await ben.c.post(url, body)).statusCode, 404, url);
+  }
+  const page = (await ben.c.get(`/groups/${id}`)).body;
+  assert.doesNotMatch(page, /Group settings/);
+  assert.match(page, /Remove from the group/);
+
+  // A co-admin removes members, but not the owner or another co-admin.
+  await ana.c.post(`/groups/${id}/members`, { user_id: String(cat.id), action: 'admin' });
+  assert.equal((await ben.c.post(`/groups/${id}/members`, { user_id: String(cat.id), action: 'remove' })).statusCode, 404);
+  assert.equal((await ben.c.post(`/groups/${id}/members`, { user_id: String(ana.id), action: 'remove' })).statusCode, 404);
+  assert.equal((await ben.c.post(`/groups/${id}/members`, { user_id: String(dee.id), action: 'remove' })).statusCode, 303);
+  assert.deepEqual(members('Run Club'), ['ana', 'ben', 'cat']);
+  // A join with an open code reaches every co-admin too.
+  db.prepare("UPDATE member_groups SET join_mode = 'open' WHERE id = ?").run(id);
+  await dee.c.post('/groups/join', { code: code('Run Club') });
+  assert.ok(kinds('cat').includes('group_joined'));
+  await ben.c.post(`/groups/${id}/members`, { user_id: String(dee.id), action: 'remove' });
+  // A co-admin who's made a member again can no longer answer an old request from the bell.
+  db.prepare("UPDATE member_groups SET join_mode = 'ask' WHERE id = ?").run(id);
+  await boss.c.post('/groups/join', { code: code('Run Club') });
+  assert.match((await cat.c.get('/notifications')).body, /Approve/);
+  await ana.c.post(`/groups/${id}/members`, { user_id: String(cat.id), action: 'member' });
+  assert.equal(role('cat'), 'member');
+  assert.doesNotMatch((await cat.c.get('/notifications')).body, /Approve/);
+  await ana.c.post(`/groups/${id}/requests/${boss.id}/decline`);
+
+  // Handing it on: the old owner stays on as a co-admin.
+  await ana.c.post(`/groups/${id}/members`, { user_id: String(cat.id), action: 'owner' });
+  assert.equal(db.prepare('SELECT owner_id FROM member_groups WHERE id = ?').pluck().get(id), cat.id);
+  assert.equal(role('ana'), 'admin');
+  // The owner leaves: a co-admin (Ben) takes over before a longer-standing member (Ana).
+  await cat.c.post(`/groups/${id}/members`, { user_id: String(ana.id), action: 'member' });
+  await cat.c.post(`/groups/${id}/leave`);
+  assert.equal(db.prepare('SELECT owner_id FROM member_groups WHERE id = ?').pluck().get(id), ben.id);
+  assert.equal(role('ben'), 'member'); // the owner is the owner, not also a co-admin
+
+  // Site admins make and unmake co-admins from Admin › Groups.
+  db.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').run(boss.id);
+  assert.equal((await boss.c.post(`/admin/groups/${id}/members`, { user_id: String(ana.id), action: 'admin' })).headers.location, `/admin/groups/${id}?done=admin`);
+  assert.equal(role('ana'), 'admin');
+  assert.match((await boss.c.get(`/admin/groups/${id}`)).body, /Co-admin/);
+  assert.equal((await boss.c.post(`/admin/groups/${id}/members`, { user_id: String(ben.id), action: 'admin' })).statusCode, 404); // the owner
+  await boss.c.post(`/admin/groups/${id}/members`, { user_id: String(ana.id), action: 'member' });
+  assert.equal(role('ana'), 'member');
+});
