@@ -602,7 +602,7 @@ ${groups.length ? html`<ul>${groups.map((g) => html`<li><a href="/admin/groups/$
 }
 
 // Admin \u203a Groups (SPEC Flow 23): every group, with its owner and how many are in it.
-export function adminGroups({ groups, q = '', notice = null }) {
+export function adminGroups({ groups, q = '', csrf, errors = {}, values = {}, notice = null }) {
   return page('Groups', html`${crumb}<h1>Groups</h1>
 ${notice ? html`<p class="notice" role="status" tabindex="-1" data-announce>${notice}</p>` : ''}
 <form method="get" action="/admin/groups" class="inline-form" role="search">
@@ -620,11 +620,22 @@ ${groups.length ? html`<div class="table-wrap"><table class="admin-table">
     <td data-label="Code">${g.join_mode === 'open' ? 'Anyone joins' : 'Ask first'}</td>
     <td data-label="Started">${dateOf(g.created_at)}</td>
   </tr>`)}</tbody>
-</table></div>` : html`<p>${q ? 'No group\u2019s name has that in it.' : 'No groups yet.'}</p>`}`);
+</table></div>` : html`<p>${q ? 'No group\u2019s name has that in it.' : 'No groups yet.'}</p>`}
+
+<h2 id="start-h">Start a group</h2>
+<p class="hint">For a gym, a club or a class. You hold it until the owner you name accepts the invite to run it, then you step out. Group limits don\u2019t apply.</p>
+${errorSummary(errors, { name: 'Group name', emoji: 'Emoji', description: 'What the group is about', owner: 'Owner' })}
+<form method="post" action="/admin/groups#start-h" class="card-form admin-form" novalidate>
+  ${csrfField(csrf)}
+  ${groupFields({ values, errors })}
+  ${input('owner', 'Owner\u2019s email or @handle (optional)', values.owner, { error: errors.owner, attrs: html`maxlength="200" autocomplete="off"`,
+    hint: 'Leave empty to own it yourself. Anyone else gets an invite to run it.' })}
+  <button type="submit" class="btn btn-primary">Start the group</button>
+</form>`);
 }
 
-// One group, for admins: what its owner can do, for any group. Admins aren't added as members.
-export function adminGroup({ group, csrf, board, requests, invites, goal, baseUrl = '', errors = {}, values = null, notice = null }) {
+// One group, for admins: what its owner can do, for any group. Looking doesn't make an admin a member.
+export function adminGroup({ group, csrf, board, requests, invites = [], goal, baseUrl = '', errors = {}, values = null, notice = null, inviteError = null, inviteValue = '' }) {
   const v = values || group;
   const others = board.filter((m) => m.id !== group.owner_id);
   return page(group.name, html`<p class="breadcrumb"><a href="/admin">Admin</a> \u203a <a href="/admin/groups">Groups</a></p>
@@ -632,7 +643,7 @@ export function adminGroup({ group, csrf, board, requests, invites, goal, baseUr
 ${notice ? html`<p class="notice" role="status" tabindex="-1" data-announce>${notice}</p>` : ''}
 ${group.description ? html`<p>${group.description}</p>` : ''}
 <p>Started ${dateOf(group.created_at)} \u00b7 owner ${group.owner_name || 'none'} \u00b7 ${board.length} ${board.length === 1 ? 'member' : 'members'}
-  \u00b7 ${requests.length} asking to join \u00b7 ${invites} ${invites === 1 ? 'invite' : 'invites'} open.</p>
+  \u00b7 ${requests.length} asking to join \u00b7 ${invites.length} ${invites.length === 1 ? 'invite' : 'invites'} open.</p>
 <p>Code <strong class="friend-code">${formatCode(group.code)}</strong> (${group.join_mode === 'open' ? 'anyone with it joins' : 'people ask first; the owner or a co-admin approves'}) \u00b7 <code class="share-link">${baseUrl}/groups/join/${group.code}</code></p>
 <form method="post" action="/admin/groups/${group.id}/code" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-small">Make a new code</button> <span class="hint">The old code and link stop working.</span></form>
 
@@ -652,6 +663,16 @@ ${group.description ? html`<p>${group.description}</p>` : ''}
   </tr>`)}</tbody>
 </table></div>
 <p class="hint">${others.length ? 'Removing the owner hands the group to a co-admin, else the member who has been in it longest. Removed members aren\u2019t told.' : 'Removing the only member ends the group, and they\u2019re told it ended.'} Members keep any team badges.</p>
+
+<h2 id="invite-h">Invite a member</h2>
+<p class="hint">They get an invite with Join and Decline, and see what group members share. Their group limits don\u2019t apply.</p>
+<form method="post" action="/admin/groups/${group.id}/invite#invite-h" class="card-form admin-form inline-fields" novalidate>
+  ${csrfField(csrf)}
+  ${input('member', 'Email or @handle', inviteValue, { error: inviteError, attrs: html`maxlength="200" autocomplete="off"` })}
+  <button type="submit" class="btn">Send invite</button>
+</form>
+${invites.length ? html`<h3>Invites open (${invites.length})</h3>
+<ul>${invites.map((i) => html`<li>${i.display_name} <span class="muted">@${i.handle} \u00b7 ${dateOf(i.created_at)}${i.from_name ? ` \u00b7 from ${i.from_name}` : ''}</span>${i.as_owner ? html` <span class="flag">To run it</span>` : ''}</li>`)}</ul>` : ''}
 
 ${requests.length ? html`<h2>Asking to join (${requests.length})</h2>
 <ul>${requests.map((r) => html`<li>${r.display_name} <span class="muted">\u00b7 ${dateOf(r.created_at)}</span></li>`)}</ul>

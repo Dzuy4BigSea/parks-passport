@@ -607,3 +607,12 @@ the last one out ends it), the admin group pages at 375 px with axe in `test/e2e
 
 Checks: `test/unit/groups.test.js` (every co-admin power and every owner-only 404, notifications,
 hand-on order, Admin › Groups), the groups e2e at 375 px with axe.
+
+### M48 — Admins start groups and invite members (Flow 23)
+- Migration 038 (`group_invites.by_admin`, `group_invites.as_owner`). Admin › Groups gets "Start a
+  group" (owner by email or @handle; else the admin) and each group's admin page "Invite a member"
+  plus the invites still open. An admin's invite ignores group limits; one "to run it" hands the
+  group over on accepting, and the admin who held it steps out (unless it was handed on meanwhile).
+
+Checks: `test/unit/groups.test.js` (404 for members, errors, owner hand-over, limits ignored,
+declines quiet), the Admin › Groups pages at 375 px with axe in the groups e2e.

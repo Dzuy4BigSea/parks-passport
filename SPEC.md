@@ -750,6 +750,12 @@ Done when:
       owner or a co-admin (and back), remove any member (removing the owner hands the group on, as if they left; the last
       one out ends it), stop the goal and end the group (every member, owner too, is told).
       Looking doesn't make the admin a member. Admin › Members › Groups lists the member's groups.
+- [ ] **Admins start groups and invite members** from Admin › Groups, whatever anyone's group
+      limits. Starting one: name, emoji, description and the owner's email or @handle (empty: the
+      admin). Someone else gets an invite to run it ("… started it for you to run"); the admin
+      holds it until they accept, then steps out. Inviting: a member's email or @handle; they get
+      the usual invite (Join or Decline, with the privacy note), and nobody joins without saying
+      yes. The group's admin page lists the invites still open.
 
 ### Flow 24: Group goals and team badges
 As a group, we work toward one goal at a time and earn a team badge together, to build camaraderie.

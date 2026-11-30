@@ -85,4 +85,14 @@ test('Admin › Groups lists every group; an admin opens one and removes a membe
   await page.getByRole('button', { name: 'Remove Ada Admin' }).click();
   await expect(page.getByRole('status')).toContainText('The group has ended');
   await expect(page.getByRole('link', { name: 'Harbor Walking Club' })).toHaveCount(0);
+
+  // Start one from Admin › Groups, then invite someone who doesn't exist (an error), axe clean.
+  await page.getByLabel('Group name').fill('Bayfront Gym');
+  await page.getByRole('button', { name: 'Start the group' }).click();
+  await expect(page.getByRole('status')).toHaveText('Group started. You’re its owner.');
+  await page.getByLabel('Email or @handle').fill('@nobody-here');
+  await page.getByRole('button', { name: 'Send invite' }).click();
+  await expect(page.getByText('No member has that email or handle.')).toBeVisible();
+  await expectNoAxeViolations(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
