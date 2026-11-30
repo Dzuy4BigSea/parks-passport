@@ -49,6 +49,7 @@ export function adminHome({ counts }) {
   <li><a href="/admin/badges"><strong>Badges</strong><span>${counts.badges} badges</span></a></li>
   <li><a href="/admin/mission"><strong>Our mission</strong><span>Draft for review</span></a></li>
   <li><a href="/admin/nonprofits"><strong>Nonprofits</strong><span>${counts.nonprofitsActive ?? 0} active · ${counts.nonprofitsSuggested ?? 0} suggested</span></a></li>
+  <li><a href="/admin/ads"><strong>Nonprofit ads</strong><span>${counts.adsOn ?? 0} on · ${counts.ads ?? 0} in all · ads and activity tips</span></a></li>
   <li><a href="/admin/sunshine"><strong>Drops of Sunshine</strong><span>${counts.newSunshine ?? 0} new thank-you notes</span></a></li>
   <li><a href="/admin/gary"><strong>Gary’s outfits</strong><span>Review outfit drafts and unlocks</span></a></li>
   <li><a href="/admin/messages"><strong>Messages</strong><span>${counts.liveMessages ?? 0} live · notes, greetings and giveaways</span></a></li>
@@ -106,7 +107,7 @@ ${!isNew && p.active ? html`<p><a href="${parkPath(p)}">View the public page</a>
     </div>
     <label class="check"><input type="checkbox" name="needs_pin" value="1"${p.needs_pin && !isNew ? html` checked` : ''}> Pin still needs checking</label>
   </fieldset>
-  ${input('checkin_radius_m', 'Check-in radius (meters)', p.checkin_radius_m, { type: 'number', hint: '25 to 2000. Larger parks need a larger radius.', attrs: html`min="25" max="2000" step="1"` })}
+  ${input('checkin_radius_m', 'Check-in radius (meters)', p.checkin_radius_m, { type: 'number', hint: '25 to 2000. Check-ins always count within at least 483 m (0.3 mi); set more for larger parks.', attrs: html`min="25" max="2000" step="1"` })}
   ${input('loop_mi', 'Walking loop (miles)', p.loop_mi, { type: 'number', hint: 'Optional. One lap of the main path, e.g. 0.8. Shown next to "Walk a mile".', attrs: html`min="0.1" max="20" step="0.1" inputmode="decimal"` })}
   <fieldset class="radio-group">
     <legend>Amenities</legend>

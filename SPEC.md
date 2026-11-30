@@ -94,7 +94,8 @@ Done when:
 As a member, I can stamp a park I'm at, preferably by GPS, so that it counts in my passport.
 Done when:
 - [ ] On a park page, "Check in here" asks for location. If the reported position is within
-      the park's check-in radius (default 150 m, can be set per park) plus the reported
+      the park's check-in radius (default 150 m, can be set per park, but never less than
+      0.3 mi / 483 m) plus the reported
       accuracy, capped at 100 m, the visit is saved with method `gps` and a "GPS verified"
       stamp.
 - [ ] If I'm outside the radius, I see how far away I am and can still choose "Stamp anyway
@@ -241,6 +242,10 @@ Done when:
       "Ana and Ben stamped this" for pals who stamped the park, and a park page lists them with
       their latest date and a link to their passport. Only pals whose passport is shared (pals or
       public) count, as in the feed. With at least one pal, "Stamped by a pal" filters the list.
+- [ ] **Park card cover photo:** once I've taken a photo of a park, my newest one is that park's
+      cover on the park cards (list and home), for me only, whatever its visibility. Until then,
+      and for everyone else, the cover is the newest public, unhidden photo. The photos on a park
+      page still follow each photo's visibility.
 - [ ] **Notification center:** signed in, a bell in the header shows how many notifications I
       haven't read ("Notifications, 2 unread"). `/notifications` lists mine, newest first, 30 per
       page, unread ones marked New; opening the page marks them read. Notifications are made for a
@@ -742,6 +747,52 @@ Done when:
       and the rules never take them back.
 - [ ] **Suggestions:** the owner can suggest a group goal or a team badge from the group page. It
       goes to the badge ideas queue (Flow 13), marked "Group goal" or "Team badge".
+
+### Flow 25: Nonprofit ads and activity tips
+As an admin, I put local nonprofits in front of the people using their parks: an ad at the bottom
+of park and passport pages, and an info pop-up on a park activity (e.g. free meditation tips from
+a Buddhist nonprofit on "Meditate"). It's awareness, not conversion: small, at the bottom, never in
+the way of stamping.
+Done when:
+- [ ] **Admin › Ads** lists every ad with its nonprofit, where it shows, its dates, its state (Off,
+      Scheduled, Running, Ended) and views · clicks (last 30 days and all time).
+- [ ] An ad **belongs to an active nonprofit** (Flow 18): its name and website come from there. A
+      click goes through `/go/ad/:id` (counted), then to the nonprofit's site.
+- [ ] **One size: 300×250.** An ad has 1 to 5 **slides** (JPEG, PNG, WebP or GIF, up to 10 MB,
+      at least 300×250; cropped to 6:5). Animated GIF and WebP stay animated, with a still
+      first frame for reduced motion. Each slide needs alt text. Two or more slides make a
+      **slider**: it advances every 6 seconds, with Previous, Next and Pause, and doesn't move with
+      reduced motion. Slides are added one upload at a time, and can be reordered or removed.
+- [ ] **Where:** the bottom of park pages, the bottom of your passport page, or an **activity tip**
+      (a pop-up on one activity). **Cities:** all, or chosen cities. **Parks** (park pages and
+      tips): all parks in those cities, parks with chosen categories, parks in chosen
+      neighborhoods (the city's areas), or hand-picked parks.
+- [ ] **Hidden by default:** an ad shows only when it's switched on and today (in the city's time
+      zone) is between its start and end dates, inclusive. New ads start switched off.
+- [ ] A page shows at most one ad, picked at random from those that match. It's labelled "Local
+      nonprofit" with the nonprofit's name, loads lazily, and the link is `rel="noopener sponsored"`.
+- [ ] **Activity tips:** a tip has a heading and text (plain text, up to 1,200 characters) shown
+      under its 300×250 image. Once today's stamp unlocks the activities, the activity shows
+      "Tips from <nonprofit>". It opens a pop-up (Escape or Close to shut it), or a page without JS.
+- [ ] Views and clicks are counted per ad, park and day (passport views have no park), with no
+      personal data, never for crawlers, and only where the ad can show. An ad's view is its page
+      load; a tip's view is opening it.
+
+### Flow 26: Reactions between Park Pals
+As a member, I cheer on my Park Pals' accomplishments with a tap, so that exploring feels shared.
+Done when:
+- [ ] Each stamp, badge and photo in the Pals feed has five reactions: 🎉 Nice one, 🌳 Love this
+      park, 🔥 On fire, 👏 Bravo, ☀️ Sunshine. A tap adds mine and a second tap takes it back
+      (one of each per person per item). Each shows its count, and mine look pressed. It toggles
+      in place, or posts and comes back to the item without JS.
+- [ ] Only a pal who can see the item in their feed can react (404 otherwise): the pal's stamps
+      and badges while they share their passport, and photos shared with pals or anyone. Not on
+      your own.
+- [ ] The owner gets **one notification per item**, replaced (unread, on top) as reactions arrive:
+      "Ana and 2 others reacted 🎉🌳 to your stamp at Crescent Lake Park." Taking a reaction back
+      doesn't notify.
+- [ ] Reactions go with the item (a deleted stamp or photo, a revoked badge) and with the pal link
+      (unlinked pals' reactions on each other's things are removed).
 
 ## Data model
 SQLite file at `/data/app.db` (the `parks-passport-data` volume). Uploads go in `/data/uploads/`.

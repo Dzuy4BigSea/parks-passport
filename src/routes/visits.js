@@ -53,7 +53,7 @@ export default async function visitRoutes(app) {
     }
     if (result.error === 'too_far') {
       return {
-        text: `You're ${formatMiles(result.distance_m)} from this park, a bit too far for a GPS check-in.`,
+        text: `Your GPS puts you ${formatMiles(result.distance_m)} from this park, a bit too far for a GPS check-in. If you’re here, stamp it on the honor system. It still counts.`,
         offerHonor: true,
       };
     }

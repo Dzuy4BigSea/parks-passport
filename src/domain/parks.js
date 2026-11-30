@@ -83,10 +83,11 @@ export function categoriesInUse(db, cityId = null) {
 
 /**
  * Card extras for a list of park ids: average rating and count (all ratings count, as on the park
- * page), and the newest public, unhidden photo (safe to show to anyone).
+ * page), and the cover photo: the member's own newest photo of the park, whatever its visibility
+ * (it's theirs, and only they see it as the cover), else the newest public, unhidden photo.
  * Returns Map<park_id, { rating: { average, count } | null, photoId: number | null }>.
  */
-export function parkCardExtras(db, ids) {
+export function parkCardExtras(db, ids, { userId = null } = {}) {
   const out = new Map(ids.map((id) => [id, { rating: null, photoId: null }]));
   if (!ids.length) return out;
   const marks = ids.map(() => '?').join(',');
@@ -97,6 +98,12 @@ export function parkCardExtras(db, ids) {
   for (const r of db.prepare(`SELECT park_id, MAX(id) AS id FROM photos
     WHERE park_id IN (${marks}) AND visibility = 'public' AND hidden = 0 GROUP BY park_id`).all(...ids)) {
     out.get(r.park_id).photoId = r.id;
+  }
+  if (userId) {
+    for (const r of db.prepare(`SELECT park_id, MAX(id) AS id FROM photos
+      WHERE park_id IN (${marks}) AND user_id = ? AND hidden = 0 GROUP BY park_id`).all(...ids, userId)) {
+      out.get(r.park_id).photoId = r.id;
+    }
   }
   return out;
 }

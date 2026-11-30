@@ -442,7 +442,7 @@ test('a park page says who runs the park: the city, the county or the state', as
 
   // Production imported the county and state parks before the column existed: the migration fills it in.
   db.prepare('UPDATE parks SET managed_by = NULL').run();
-  const sql = fs.readFileSync(path.join(import.meta.dirname, '../../src/db/migrations/033_park_managed_by.sql'), 'utf8');
+  const sql = fs.readFileSync(path.join(import.meta.dirname, '../../src/db/migrations/035_park_managed_by.sql'), 'utf8');
   db.exec(sql.split('\n').filter((l) => !/^ALTER TABLE/.test(l)).join('\n'));
   const by = (slug) => db.prepare('SELECT managed_by FROM parks WHERE slug = ?').pluck().get(slug);
   assert.equal(by('fort-de-soto-park'), 'Pinellas County');
