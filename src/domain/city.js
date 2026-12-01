@@ -103,6 +103,35 @@ function loadCities(db) {
 
 /** Every active city, in switcher order (sort, then id). St. Pete is first. */
 export const listCities = (db) => loadCities(db).list;
+/**
+ * A city's state, for grouping lists: the end of its place ("Tampa, Florida" → "Florida"), or the
+ * whole place when it names only a state ("Florida" for Florida State Parks). "Other" when the pack
+ * gives no place.
+ */
+export function cityState(city) {
+  const place = city.copy?.place || '';
+  const i = place.lastIndexOf(',');
+  const state = (i >= 0 ? place.slice(i + 1) : place).trim();
+  return state && (i >= 0 || state !== city.name) ? state : 'Other';
+}
+
+const byName = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' });
+
+/**
+ * Cities grouped for pickers: [{ state, cities }], states A–Z ("Other" last) and cities (and
+ * counties) A–Z by name within each. Doesn't change listCities' order, whose first city is the default.
+ */
+export function citiesByState(cities) {
+  const groups = new Map();
+  for (const c of cities) {
+    const s = cityState(c);
+    if (!groups.has(s)) groups.set(s, []);
+    groups.get(s).push(c);
+  }
+  return [...groups].map(([state, list]) => ({ state, cities: list.sort((a, b) => byName(a.name, b.name)) }))
+    .sort((a, b) => (a.state === 'Other') - (b.state === 'Other') || byName(a.state, b.state));
+}
+
 /** A city by its URL key (e.g. "westminster"), or null. */
 export const cityByKey = (db, key) => loadCities(db).byKey.get(String(key)) || null;
 /** A city by id, or null. */

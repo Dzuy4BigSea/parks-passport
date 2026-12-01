@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { cityOptions } from '../city-options.js';
 import { csrfField } from '../forms.js';
 import { ICONS } from '../icons.js';
 import { feedbackFields } from '../layout.js';
@@ -201,7 +202,7 @@ ${!isNew && nonprofit.serves ? html`<p class="notice">Suggested for: ${nonprofit
   </div>
   <div class="field${errors.city_id ? ' field-error' : ''}">
     <label for="city_id">City</label>
-    <select id="city_id" name="city_id">${cities.map((c) => html`<option value="${c.id}"${Number(n.city_id) === c.id ? html` selected` : ''}>${c.name}</option>`)}</select>
+    <select id="city_id" name="city_id">${cityOptions(cities, (c) => Number(n.city_id) === c.id, { value: (c) => c.id })}</select>
   </div>
   <fieldset class="radio-group${errors.parks ? ' field-error' : ''}" id="parks">
     <legend>Show on these parks</legend>

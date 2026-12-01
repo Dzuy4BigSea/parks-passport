@@ -1266,7 +1266,12 @@ html:not(.js) .js-only { display: none !important; }
 #requests { margin-bottom: 1.25rem; }
 
 /* ---- Cities (SPEC Flow 14) ---- */
-.city-list { list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+/* Landing page: a column per state, cities A–Z; columns wrap so more states add rows, not width. */
+.city-states { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1rem 1.25rem; margin-top: 0.75rem; }
+.city-state h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 0.35rem; }
+.city-list { list-style: none; padding: 0; margin: 0; }
+.city-list a { display: block; padding: 0.55rem 0; min-height: 44px; line-height: 1.25; box-sizing: border-box; color: var(--ink); font-weight: 600; }
+.city-list a[aria-current="page"] { font-weight: 800; text-decoration-thickness: 3px; }
 .city-suggest { display: flex; gap: 0.5rem; align-items: flex-start; }
 .city-suggest svg { flex: none; width: 1.2rem; height: 1.2rem; margin-top: 0.15rem; }
 .city-tabs ul { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -1275,6 +1280,7 @@ html:not(.js) .js-only { display: none !important; }
 .city-tabs a[aria-current="page"] { background: var(--ink); color: var(--sand, #f6f1e7); }
 .city-tab-count { font-variant-numeric: tabular-nums; font-weight: 600; }
 .footer-cities p { margin: 0.25rem 0; }
+.footer-state { font-weight: 700; }
 .city-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 1rem; }
 .city-bar label { font-weight: 700; }
 
