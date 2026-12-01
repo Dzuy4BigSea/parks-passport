@@ -102,11 +102,64 @@ function makePalsSection({ csrf, inviteUrl, friendCode, codeError, codeValue }) 
 </section>`;
 }
 
+/**
+ * One pal's menu: their passport (if I can see it), invite them to one of my groups, remove them.
+ * A plain <details>, so it works without JS; the panel floats under the "⋯" button.
+ */
+function palMenu(p, { csrf, groups }) {
+  return html`<details class="pal-menu">
+    <summary class="btn btn-quiet btn-small" aria-label="Options for ${p.display_name}"><span aria-hidden="true">⋯</span></summary>
+    <div class="pal-menu-panel">
+      ${p.visible ? html`<a class="pal-menu-item" href="/u/${p.handle}">See ${p.display_name}’s passport</a>` : html`<p class="hint">Their passport is private.</p>`}
+      ${groups.length ? html`<form method="post" action="/groups/invite" class="pal-group-invite">
+        ${csrfField(csrf)}<input type="hidden" name="user_id" value="${p.id}">
+        <label for="group-for-${p.id}">Invite to a group</label>
+        <span class="pal-group-row"><select id="group-for-${p.id}" name="group_id">${groups.map((g) => html`<option value="${g.id}">${g.emoji} ${g.name}</option>`)}</select>
+        <button type="submit" class="btn btn-small">Invite to group<span class="visually-hidden">: ${p.display_name}</span></button></span>
+      </form>` : html`<a class="pal-menu-item" href="/groups">Start or join a group</a>`}
+      <form method="post" action="/pals/${p.handle}/remove">
+        ${csrfField(csrf)}
+        <button type="submit" class="btn btn-quiet btn-small pal-remove">Remove as a pal<span class="visually-hidden">: ${p.display_name}</span></button>
+      </form>
+    </div>
+  </details>`;
+}
+
+/**
+ * "Your pals": me and my pals ranked by parks stamped, then points (the leaderboard), with each pal's
+ * menu. Pals whose passport is private to me aren't ranked: they're listed after, without counts.
+ */
+function palBoard({ user, board, pals, csrf, groups }) {
+  const byId = new Map(pals.map((p) => [p.id, p]));
+  const ranked = board.map((r) => ({ ...r, ...(byId.get(r.id) || {}), parks: r.parks, points: r.points }));
+  const rankedIds = new Set(board.map((r) => r.id));
+  const unranked = pals.filter((p) => !rankedIds.has(p.id));
+  const row = (p, rank) => {
+    const me = p.id === user.id;
+    return html`<li class="${me ? 'me' : ''}${rank ? '' : ' unranked'}">
+      <span class="rank">${rank ? rank : html`<span aria-hidden="true">–</span><span class="visually-hidden">Not ranked</span>`}</span>
+      <span class="who">${avatar(p, { size: 40, visible: me || p.visible })}
+        <span class="who-text">${me ? html`<strong>You</strong>` : p.visible ? html`<a href="/u/${p.handle}">${p.display_name}</a>` : html`<strong>${p.display_name}</strong>`}
+          <span class="score">${rank ? `${p.parks} ${p.parks === 1 ? 'park' : 'parks'} · ${p.points} pts` : 'Passport private'}${me ? '' : html` · @${p.handle}`}</span></span></span>
+      ${me ? '' : palMenu(p, { csrf, groups })}
+    </li>`;
+  };
+  return html`<section aria-labelledby="list-h">
+  <h2 id="list-h">Your pals (${pals.length})</h2>
+  <p class="hint">Ranked by parks stamped, then points.${unranked.length ? ' Pals with a private passport are listed last, without counts.' : ''}</p>
+  <ol class="leaderboard pal-board" aria-labelledby="list-h">
+    ${ranked.map((p, i) => row(p, i + 1))}
+    ${unranked.map((p) => row(p, 0))}
+  </ol>
+  ${pals.length === 0 ? html`<p>No pals yet. Send a friend your invite link below to see how you compare.</p>` : ''}
+</section>`;
+}
+
 export function palsPage({ reactions = null, user, csrf, inviteUrl, pals, board, feed, page, notice, friendCode, requests = { incoming: [], outgoing: [] }, codeError = null, codeValue = '', groups = [] }) {
   return {
     title: 'Park Pals',
     current: 'pals',
-    scripts: ['/js/copy.js', '/js/reactions.js'],
+    scripts: ['/js/copy.js', '/js/reactions.js', '/js/pal-menu.js'],
     body: html`
 <h1>Park Pals</h1>
 <p><a href="/groups">Groups</a>: explore as a team with your gym, club or class.</p>
@@ -116,19 +169,9 @@ ${user.default_visibility === 'private' ? html`<p class="notice">Your passport i
 
 ${requestsSection({ requests, csrf })}
 
-${makePalsSection({ csrf, inviteUrl, friendCode, codeError, codeValue })}
+${palBoard({ user, board, pals, csrf, groups })}
 
-<section aria-labelledby="board-h">
-  <h2 id="board-h">Leaderboard</h2>
-  <ol class="leaderboard">
-    ${board.map((r, i) => html`<li${r.id === user.id ? html` class="me"` : ''}>
-      <span class="rank">${i + 1}</span>
-      <span class="who">${avatar(r, { size: 32 })} ${r.id === user.id ? 'You' : html`<a href="/u/${r.handle}">${r.display_name}</a>`}</span>
-      <span class="score">${r.parks} ${r.parks === 1 ? 'park' : 'parks'} · ${r.points} pts</span>
-    </li>`)}
-  </ol>
-  ${pals.length === 0 ? html`<p>Invite a friend to see how you compare.</p>` : ''}
-</section>
+${makePalsSection({ csrf, inviteUrl, friendCode, codeError, codeValue })}
 
 <section aria-labelledby="feed-h">
   <h2 id="feed-h">What your pals are up to</h2>
@@ -137,25 +180,6 @@ ${makePalsSection({ csrf, inviteUrl, friendCode, codeError, codeValue })}
     ${page > 1 ? html`<a href="/pals?page=${page - 1}">Newer</a>` : ''}
     ${feed.hasMore ? html`<a href="/pals?page=${page + 1}">Older</a>` : ''}
   </nav>
-</section>
-
-<section aria-labelledby="list-h">
-  <h2 id="list-h">Your pals (${pals.length})</h2>
-  ${pals.length ? html`<ul class="pal-list">
-    ${pals.map((p) => html`<li>
-      <span class="pal-who">${avatar(p, { size: 36, visible: p.visible })} ${p.visible ? html`<a href="/u/${p.handle}">${p.display_name}</a>` : p.display_name} <span class="muted">@${p.handle}</span></span>
-      ${groups.length ? html`<form method="post" action="/groups/invite" class="inline-form pal-group-invite">
-        ${csrfField(csrf)}<input type="hidden" name="user_id" value="${p.id}">
-        <label class="visually-hidden" for="group-for-${p.id}">Group to invite ${p.display_name} to</label>
-        <select id="group-for-${p.id}" name="group_id">${groups.map((g) => html`<option value="${g.id}">${g.emoji} ${g.name}</option>`)}</select>
-        <button type="submit" class="btn btn-small">Invite to group<span class="visually-hidden">: ${p.display_name}</span></button>
-      </form>` : ''}
-      <form method="post" action="/pals/${p.handle}/remove">
-        ${csrfField(csrf)}
-        <button type="submit" class="btn btn-quiet btn-small" aria-label="Remove ${p.display_name} as a pal">Remove</button>
-      </form>
-    </li>`)}
-  </ul>` : html`<p>No pals yet.</p>`}
 </section>`,
   };
 }

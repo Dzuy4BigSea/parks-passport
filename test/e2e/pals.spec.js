@@ -40,6 +40,25 @@ test('invite a pal, share, see each other in the feed and leaderboard, then go p
   await expect(ben.locator('.feed')).toContainText('Ana stamped Abercrombie Park');
   await expect(ben.locator('.feed')).toContainText('First Stamp');
   await expect(ben.locator('.leaderboard')).toContainText('Ana');
+  // Ana's menu in "Your pals" opens in place at phone width, inside the screen, axe clean.
+  await ben.setViewportSize({ width: 375, height: 800 });
+  await ben.locator('summary[aria-label="Options for Ana"]').click();
+  const panel = ben.locator('.pal-menu[open] .pal-menu-panel');
+  await expect(panel).toContainText('See Ana’s passport');
+  await expect(panel.getByRole('button', { name: /^Remove as a pal\s*:\s*Ana$/ })).toBeVisible();
+  const box = await panel.boundingBox();
+  expect(box.x >= 0 && box.x + box.width <= 375).toBe(true);
+  expect(await ben.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectNoAxeViolations(ben);
+  // Escape closes it and puts focus back on "⋯"; so does a click anywhere else.
+  const anaMenu = ben.locator('summary[aria-label="Options for Ana"]');
+  await ben.keyboard.press('Escape');
+  await expect(ben.locator('.pal-menu[open]')).toHaveCount(0);
+  await expect(anaMenu).toBeFocused();
+  await anaMenu.click();
+  await expect(panel).toBeVisible();
+  await ben.getByRole('heading', { level: 1 }).click();
+  await expect(ben.locator('.pal-menu[open]')).toHaveCount(0);
   await ben.getByRole('link', { name: 'Ana' }).first().click();
   await expect(ben.getByRole('heading', { level: 1 })).toHaveText("Ana's passport");
   await expect(ben.locator('.passport-count')).toHaveText('1 of 111 parks stamped');
@@ -61,7 +80,8 @@ test('invite a pal, share, see each other in the feed and leaderboard, then go p
 
   // Ana removes Ben; Ben no longer sees her in the feed.
   await page.goto('/pals');
-  await page.getByRole('button', { name: 'Remove Ben as a pal' }).click();
+  await page.locator('summary[aria-label="Options for Ben"]').click();
+  await page.getByRole('button', { name: /^Remove as a pal\s*:\s*Ben$/ }).click();
   await ben.goto('/pals');
   await expect(ben.locator('.feed')).toHaveCount(0);
 });
@@ -104,7 +124,7 @@ test('add a pal by friend code at 375px: request, accept, axe clean', async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await page.getByRole('button', { name: 'Accept Dee' }).click();
   await expect(page.getByText("You're now Park Pals!")).toBeVisible();
-  await expect(page.locator('.pal-list')).toContainText('Dee');
+  await expect(page.locator('.pal-board')).toContainText('Dee');
 
   // A wrong code shows an inline error, with the friend codes left open.
   await dee.goto('/pals');

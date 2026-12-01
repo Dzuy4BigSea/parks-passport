@@ -175,7 +175,7 @@ test('accepting an invite after stamping together awards Better Together', async
   assert.equal(n, 2);
 });
 
-test('leaderboard: me and visible pals by parks, then points; private pals are left out', async () => {
+test('your pals: me and visible pals ranked by parks, then points; private pals listed last, unranked and without counts', async () => {
   const { people, befriend, setVis } = await world();
   await befriend('ana', 'ben');
   await befriend('ana', 'cat');
@@ -185,10 +185,16 @@ test('leaderboard: me and visible pals by parks, then points; private pals are l
   await setVis('ben', 'pals');
   // cat stays private
   const body = (await people.ana.c.get('/pals')).body;
-  const board = body.slice(body.indexOf('class="leaderboard"'), body.indexOf('</ol>'));
+  const board = body.slice(body.indexOf('class="leaderboard pal-board"'), body.indexOf('</ol>', body.indexOf('pal-board')));
   assert.ok(board.indexOf('/u/ben') < board.indexOf('You'), 'ben (2 parks) ranks above me (0)');
-  assert.ok(!board.includes('/u/cat'), 'private pal left out');
+  assert.ok(board.indexOf('You') < board.indexOf('<strong>cat</strong>'), 'private pal listed last');
+  assert.ok(!board.includes('/u/cat'), 'no link to a private passport');
   assert.match(board, /2 parks · 20 pts/);
+  assert.match(board, /<span class="visually-hidden">Not ranked<\/span>[\s\S]*cat[\s\S]*Passport private · @cat/);
+  assert.doesNotMatch(board, /1 park · 10 pts/, 'a private pal\u2019s counts never show');
+  // Each pal has a menu: their passport (when visible), a group invite or a way to start one, and Remove.
+  assert.match(board, /aria-label="Options for ben"[\s\S]*See ben’s passport[\s\S]*Start or join a group[\s\S]*Remove as a pal<span class="visually-hidden">: ben<\/span>/);
+  assert.match(board, /aria-label="Options for cat"[\s\S]*Their passport is private/);
 });
 
 test('feed pages hold 20 items, newest first', async () => {
@@ -289,10 +295,10 @@ test('the pals list links only to passports you can see', async () => {
   await befriend('ana', 'cat');
   await setVis('ben', 'pals');
   const body = (await people.ana.c.get('/pals')).body;
-  const list = body.slice(body.indexOf('class="pal-list"'));
+  const list = body.slice(body.indexOf('class="leaderboard pal-board"'));
   assert.match(list, /<a href="\/u\/ben">ben<\/a>/);
   assert.ok(!list.includes('href="/u/cat"'));
-  assert.match(list, /cat <span class="muted">@cat<\/span>/);
+  assert.match(list, /<strong>cat<\/strong>/);
 });
 
 // ---------- Friend codes and pal requests ----------
