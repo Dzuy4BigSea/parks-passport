@@ -236,7 +236,9 @@ Done when:
       stamped (points as the tie-breaker). Pals whose passport is private to me aren't ranked:
       they're listed last with "Passport private" and no counts. Each pal has a "⋯" menu (works
       without JS) with their passport (when I can see it), "Invite to a group" (or a link to start
-      or join one) and "Remove as a pal". It sits above "Make new pals" and the feed.
+      or join one) and "Remove as a pal". With JS, one menu is open at a time, Escape (focus back
+      on "⋯") or a click outside closes it, and an opened menu scrolls clear of the bottom nav and
+      the mascot. It sits above "Make new pals" and the feed.
 - [ ] My passport is at `/u/:handle` only if its visibility allows the viewer. Otherwise it
       returns 404 (not 403), so whether the account exists isn't revealed.
 - [ ] A permissions test checks, for each content type (passport, visit, photo, review

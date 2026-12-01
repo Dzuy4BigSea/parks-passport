@@ -159,7 +159,7 @@ export function palsPage({ reactions = null, user, csrf, inviteUrl, pals, board,
   return {
     title: 'Park Pals',
     current: 'pals',
-    scripts: ['/js/copy.js', '/js/reactions.js'],
+    scripts: ['/js/copy.js', '/js/reactions.js', '/js/pal-menu.js'],
     body: html`
 <h1>Park Pals</h1>
 <p><a href="/groups">Groups</a>: explore as a team with your gym, club or class.</p>

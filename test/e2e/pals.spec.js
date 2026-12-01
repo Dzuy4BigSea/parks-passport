@@ -50,7 +50,15 @@ test('invite a pal, share, see each other in the feed and leaderboard, then go p
   expect(box.x >= 0 && box.x + box.width <= 375).toBe(true);
   expect(await ben.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expectNoAxeViolations(ben);
-  await ben.locator('summary[aria-label="Options for Ana"]').click(); // close it
+  // Escape closes it and puts focus back on "⋯"; so does a click anywhere else.
+  const anaMenu = ben.locator('summary[aria-label="Options for Ana"]');
+  await ben.keyboard.press('Escape');
+  await expect(ben.locator('.pal-menu[open]')).toHaveCount(0);
+  await expect(anaMenu).toBeFocused();
+  await anaMenu.click();
+  await expect(panel).toBeVisible();
+  await ben.getByRole('heading', { level: 1 }).click();
+  await expect(ben.locator('.pal-menu[open]')).toHaveCount(0);
   await ben.getByRole('link', { name: 'Ana' }).first().click();
   await expect(ben.getByRole('heading', { level: 1 })).toHaveText("Ana's passport");
   await expect(ben.locator('.passport-count')).toHaveText('1 of 111 parks stamped');

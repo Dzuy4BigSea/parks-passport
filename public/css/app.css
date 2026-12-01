@@ -876,6 +876,7 @@ img.announce-art { padding: 0.4rem; }
   width: min(19rem, calc(100vw - 2.5rem)); display: grid; gap: 0.75rem; padding: 0.85rem;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   font-weight: 400; overflow-wrap: anywhere;
+  scroll-margin-bottom: calc(var(--tabbar-h) + 6.5rem); /* public/js/pal-menu.js scrolls it clear of the nav and mascot */
 }
 .pal-menu-panel form { margin: 0; }
 .pal-menu-item { display: flex; align-items: center; min-height: 44px; font-weight: 700; }
