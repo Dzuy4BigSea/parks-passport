@@ -89,7 +89,7 @@ function unlockBar(gps, goal, label) {
   return html`<span class="bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(gps, goal)}"><span style="width:${Math.min(100, Math.round((gps / goal) * 100))}%"></span></span>`;
 }
 
-export function groupsPage({ csrf, groups, invites, allowance, errors = {}, values = {}, joinError = null, joinCode = '', notice: note = null }) {
+export function groupsPage({ csrf, groups, invites, asked = [], allowance, errors = {}, values = {}, joinError = null, joinCode = '', notice: note = null }) {
   const a = allowance;
   return {
     title: 'Groups',
@@ -108,6 +108,14 @@ ${invites.length ? html`<section id="invites" aria-labelledby="invites-h">
   <form method="post" action="/groups/invites/${i.id}/decline" class="inline-form">${csrfField(csrf)}<button type="submit" class="btn btn-quiet btn-small">No thanks<span class="visually-hidden">: ${i.name}</span></button></form>
 </li>`)}</ul>
 <p class="hint">${PRIVACY}</p>
+</section>` : ''}
+
+${asked.length ? html`<section id="asked" aria-labelledby="asked-h">
+<h2 id="asked-h">Waiting to join</h2>
+<ul class="group-list">${asked.map((g) => html`<li class="group-row">
+  <span class="group-emoji" aria-hidden="true">${g.emoji}</span>
+  <span><strong>${g.name}</strong><br><span class="muted">You asked to join. The owner or a co-admin will say yes, and you\u2019ll get a notification. No code needed.</span></span>
+</li>`)}</ul>
 </section>` : ''}
 
 <section aria-labelledby="mine-h">
