@@ -506,3 +506,26 @@ test('admins start groups (for themselves or someone to run) and invite members,
   assert.equal(db.prepare('SELECT owner_id FROM member_groups WHERE id = ?').pluck().get(choir), ana.id);
   assert.deepEqual(members('Choir'), ['ana', 'boss', 'cat']);
 });
+
+test('asking with the link: the Groups page says you\'re waiting (no code needed); once approved, the code opens the group', async () => {
+  const { db, people, groupId, code, members } = await world(['ana', 'kim']);
+  const { ana, kim } = people;
+  db.prepare('UPDATE users SET group_create_limit = 3 WHERE id = ?').run(ana.id);
+  await ana.c.post('/groups', { name: 'Walk Club', emoji: '🚶' }); // "Ask me first" by default
+  const id = groupId('Walk Club');
+  const link = `/groups/join/${code('Walk Club')}`;
+  assert.match((await kim.c.get(link)).body, /Ask to join/);
+  const asked = await kim.c.post(link);
+  assert.equal(asked.headers.location, '/groups?done=asked');
+  let page = (await kim.c.get(asked.headers.location)).body;
+  assert.match(page, /you’ll get a notification when you’re in/);
+  assert.match(page, /<h2 id="asked-h">Waiting to join<\/h2>[\s\S]*<strong>Walk Club<\/strong>[\s\S]*No code needed\./);
+  assert.match((await kim.c.post('/groups/join', { code: code('Walk Club') })).body, /You&#39;ve already asked to join that group\.|You've already asked to join that group\./);
+
+  await ana.c.post(`/groups/${id}/requests/${kim.id}/approve`);
+  assert.deepEqual(members('Walk Club'), ['ana', 'kim']);
+  page = (await kim.c.get('/groups')).body;
+  assert.doesNotMatch(page, /Waiting to join/);
+  // Typing the code of a group you're in opens it, as the link does.
+  assert.equal((await kim.c.post('/groups/join', { code: code('Walk Club') })).headers.location, `/groups/${id}`);
+});

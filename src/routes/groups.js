@@ -3,7 +3,7 @@ import { requireUser } from '../lib/auth.js';
 import { createRateLimiter } from '../lib/rate-limit.js';
 import {
   groupAllowance, myGroups, groupForMember, groupByCode, createGroup, updateGroup, regenerateGroupCode,
-  joinWithCode, answerRequest, invitePal, invitesFor, answerInvite, leaveGroup, removeMember, transferOwnership,
+  joinWithCode, myRequests, answerRequest, invitePal, invitesFor, answerInvite, leaveGroup, removeMember, transferOwnership,
   endGroup, memberBoard, requestsFor, invitablePals, isMember, setMemberRole,
 } from '../domain/groups.js';
 import { groupsPage, groupPage, joinGroupPage } from '../views/pages/groups.js';
@@ -20,10 +20,10 @@ export default async function groupRoutes(app) {
   const str = (v, max = 200) => String(v ?? '').slice(0, max);
 
   const listPage = (req, extra = {}) => groupsPage({
-    csrf: req.csrfToken(), groups: myGroups(db, req.user.id), invites: invitesFor(db, req.user.id), allowance: groupAllowance(db, req.user), ...extra,
+    csrf: req.csrfToken(), groups: myGroups(db, req.user.id), invites: invitesFor(db, req.user.id), asked: myRequests(db, req.user.id), allowance: groupAllowance(db, req.user), ...extra,
   });
   const NOTICES = {
-    created: 'Your group is ready. Invite your Park Pals or share its code.', asked: 'Asked. The owner or a co-admin will see your request.',
+    created: 'Your group is ready. Invite your Park Pals or share its code.', asked: 'Asked. The owner or a co-admin will see your request, and you\u2019ll get a notification when you\u2019re in.',
     joined: "You're in.", left: 'You left the group.', ended: 'The group has ended.', declined: 'Invite declined.',
   };
 
@@ -49,6 +49,7 @@ export default async function groupRoutes(app) {
     const group = groupByCode(db, code);
     if (!group && !codeLimit.hit(req.ip)) return reply.code(429).page(listPage(req, { joinError: 'Too many tries. Try again in an hour.', joinCode: code }));
     const result = joinWithCode(db, req.user, group, { now: now() });
+    if (result.error === 'already') return reply.redirect(`/groups/${group.id}`, 303); // as the link does
     if (result.error) return reply.code(422).page(listPage(req, { joinError: JOIN_ERRORS[result.error], joinCode: code }));
     return afterJoin(reply, group, result);
   });

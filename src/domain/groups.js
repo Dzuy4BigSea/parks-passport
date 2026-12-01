@@ -277,6 +277,10 @@ export function memberBoard(db, groupId) {
 export const requestsFor = (db, groupId) => db.prepare(`SELECT u.id, u.display_name, r.created_at FROM group_requests r
   JOIN users u ON u.id = r.user_id WHERE r.group_id = ? ORDER BY r.created_at`).all(groupId);
 
+/** Groups this member has asked to join and is waiting on (oldest first). */
+export const myRequests = (db, userId) => db.prepare(`SELECT g.id, g.name, g.emoji, r.created_at FROM group_requests r
+  JOIN member_groups g ON g.id = r.group_id WHERE r.user_id = ? ORDER BY r.created_at, g.id`).all(userId);
+
 /** Pals this member could invite to this group (not in it, not already invited). */
 export const invitablePals = (db, groupId, userId) => db.prepare(`SELECT u.id, u.display_name FROM users u
   WHERE u.id IN (SELECT user_b FROM pal_links WHERE user_a = ? UNION SELECT user_a FROM pal_links WHERE user_b = ?)

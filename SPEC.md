@@ -745,7 +745,8 @@ Done when:
       on as a co-admin. The group page flags the owner and co-admins.
 - [ ] **Home:** the signed-in home has a "Your groups" card: my groups, or how to join one with a
       code and how close I am to Troop Leader. Group news (invites, requests, approvals, joins, a
-      group ending) goes in the notification center.
+      group ending) goes in the notification center. The Groups page lists groups I've asked to
+      join ("Waiting to join"), and typing the code of a group I'm already in opens it.
 - [ ] In the notification center, a group invite has **Join** and **Decline**, and a request to my
       group has **Approve** and **Decline**, while it's still open; once answered it says so.
 - [ ] **Admin › Groups** lists every group (find by name) with its owner, members, people asking,
