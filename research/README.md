@@ -75,6 +75,16 @@ Opening the pages themselves needs network access to each city's site. Run this 
 cloud session on the `parks-passport-research` environment (open network). The main
 `parks-passport` environment allows only listed hosts, so there Phase 1 can use web search only.
 
+### Results (2026-12-01)
+
+All 492 rows researched (one agent per state). 450 `verified`, 15 `found`, 23 `blocked`, 4
+`done` (existing packs). Best sources: ArcGIS layer 306, HTML list 76, CivicPlus Facilities 59,
+HTML markers 26, open data 6, PDF 5, none 14. 301 of the 306 layers answered a count query
+afterwards. 375 rows have a checked, machine-readable source with coordinates; 248 of those also
+list amenities. About 80 cities' parks are run by someone other than the city (park districts,
+counties, boroughs): see `parks_agency`. Many layers mix in other things (county or state parks,
+schools, boat ramps): `notes` says what to filter on.
+
 ## Phase 2: extract the parks
 
 Top 10 cities in each state, the `verified` rows with the best `data_source_type` first. Each
