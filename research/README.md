@@ -71,8 +71,9 @@ For each `todo` row, most populous state first:
    then keep only layers owned by the city's own organization).
 4. Fill the row, set `status` to `found` (search only) or `verified` (pages opened), and date it.
 
-Opening the pages themselves needs network access to each city's site; from a cloud session
-whose network allows only listed hosts, Phase 1 can use web search only (`found`).
+Opening the pages themselves needs network access to each city's site. Run this research in a
+cloud session on the `parks-passport-research` environment (open network). The main
+`parks-passport` environment allows only listed hosts, so there Phase 1 can use web search only.
 
 ## Phase 2: extract the parks
 
