@@ -9,7 +9,7 @@ import Database from 'better-sqlite3';
 import { makeApp, client, testClock } from './helpers.js';
 import { migrate } from '../../src/db/index.js';
 import { seedBadges, seedCities, cityPackKeys, CITIES_DIR } from '../../src/db/seed.js';
-import { seedCityPack, cityByKey, listCities, nearestCity, RESERVED_CITY_KEYS, clearThemeCache } from '../../src/domain/city.js';
+import { seedCityPack, cityByKey, listCities, nearestCity, RESERVED_CITY_KEYS, clearThemeCache, citiesByState, cityState } from '../../src/domain/city.js';
 import { importParksCsv, PARK_CSV_COLUMNS } from '../../src/domain/csv-import.js';
 import { isPublicIp, createGeoIp } from '../../src/lib/geoip.js';
 import { inviteTokenFor } from '../../src/domain/pals.js';
@@ -541,4 +541,36 @@ test('closed and partly closed parks are tagged on their cards and explained on 
   assert.equal(importParksCsv(db, csv({ closure: '', closure_note: '' }), { cityId: ash }).updated, 1);
   assert.deepEqual(aston(), { closure: null, closure_note: null });
   assert.equal(importParksCsv(db, csv({ closure: 'gone' }), { cityId: ash }).invalid[0].reason, 'closure must be closed, partial or blank');
+});
+
+test('city pickers group cities by state, states and cities A–Z (every shipped pack has a state)', () => {
+  const { db } = citiesApp();
+  const cities = listCities(db);
+  assert.ok(cities.every((c) => cityState(c) !== 'Other'), 'each pack\'s copy.place ends with its state');
+  const groups = citiesByState(cities);
+  const states = groups.map((g) => g.state);
+  assert.deepEqual(states, [...states].sort((a, b) => a.localeCompare(b)));
+  assert.ok(states.indexOf('California') < states.indexOf('Florida'));
+  const fl = groups.find((g) => g.state === 'Florida').cities.map((c) => c.name);
+  assert.deepEqual(fl, [...fl].sort((a, b) => a.localeCompare(b)));
+  assert.ok(fl.includes('Florida State Parks') && fl.includes('Pinellas County'), 'counties and statewide packs sit under their state');
+  assert.equal(groups.flatMap((g) => g.cities).length, cities.length);
+  assert.equal(listCities(db)[0].key, 'st-pete', 'the default city is unchanged');
+  // A pack with no place goes last, under "Other".
+  const odd = { name: 'Nowhere', copy: { place: 'Nowhere' } };
+  assert.equal(cityState(odd), 'Other');
+  assert.equal(citiesByState([odd, cities[0]]).at(-1).state, 'Other');
+});
+
+test('the admin city bar and home page list cities under state headings', async () => {
+  const { app, db } = citiesApp();
+  const home = (await client(app).get('/')).body;
+  assert.match(home, /<h3>California<\/h3>[\s\S]*<h3>Florida<\/h3>/);
+  assert.match(home, /class="footer-cities"[\s\S]*footer-state">California:/);
+  const admin = await member(app, 'admin@example.com');
+  db.prepare("UPDATE users SET is_admin = 1 WHERE email = 'admin@example.com'").run();
+  const bar = (await admin.get('/admin/city')).body;
+  assert.match(bar, /<optgroup label="California"><option value="westminster">Westminster<\/option><\/optgroup>/);
+  assert.match(bar, /<optgroup label="Florida"><option value="clearwater">Clearwater<\/option><option value="florida-state-parks">Florida State Parks<\/option>/);
+  assert.match(bar, /<option value="st-pete" selected>St\. Petersburg<\/option>/);
 });

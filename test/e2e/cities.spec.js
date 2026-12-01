@@ -18,7 +18,7 @@ test('Westminster pages: landing, parks and a park, axe clean and no sideways sc
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   await page.goto('/westminster');
-  await page.getByRole('link', { name: 'St. Petersburg, Florida' }).click();
+  await page.getByRole('link', { name: 'St. Petersburg', exact: true }).click();
   await expect(page).toHaveURL(/\/st-pete$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your passport to St. Pete parks');
 });

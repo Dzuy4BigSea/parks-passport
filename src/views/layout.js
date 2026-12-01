@@ -6,6 +6,7 @@ import { ICONS, BRAND_MARK } from './icons.js';
 import { motifIcon } from './motif.js';
 import { photosFor } from '../domain/city-photos.js';
 import { cityPath } from './urls.js';
+import { citiesByState } from '../domain/city.js';
 import { teamMessagesBlock } from './pages/messages.js';
 import { garyTipFor } from './gary-help.js';
 import { garySvg } from './gary-art.js';
@@ -232,7 +233,7 @@ ${showConsentBanner ? consentBanner(csrf, path) : ''}
     ${theme?.motifs?.length ? html`<div class="motif-strip" aria-hidden="true">${theme.motifs.map((m) => motifIcon(m))}</div>` : ''}
     ${city ? html`<p class="footer-city">Made for ${theme.copy?.made_for || (theme.tagline ? `the ${theme.tagline}` : city)}.</p>` : ''}
     <p>An independent project. Not affiliated with ${theme?.copy?.official || 'any city government'}.</p>
-    ${cities.length > 1 && !user ? html`<nav class="footer-cities" aria-label="Cities"><p>Cities: ${cities.map((c, i) => html`${i ? ' · ' : ''}<a href="${cityPath(c)}"${c.key === theme?.key ? html` aria-current="page"` : ''}>${c.copy.short}</a>`)}</p></nav>` : ''}
+    ${cities.length > 1 && !user ? html`<nav class="footer-cities" aria-label="Cities">${citiesByState(cities).map(({ state, cities: list }) => html`<p><span class="footer-state">${state}:</span> ${list.map((c, i) => html`${i ? ' · ' : ''}<a href="${cityPath(c)}"${c.key === theme?.key ? html` aria-current="page"` : ''}>${c.copy.short}</a>`)}</p>`)}</nav>` : ''}
     <p><a href="/privacy">Privacy</a>${photos ? html` · <a href="/credits">Photo credits</a>` : ''}${analytics?.gtmId ? html` · <a href="/consent?back=${encodeURIComponent(path)}" id="cookie-settings">Cookie settings</a>` : ''}</p>
     <p class="credit"><span>© ${new Date().getFullYear()} Parks Passport</span>
       <a class="bigsea" href="https://bigsea.co" rel="noopener" title="Purpose built by Big Sea"><span>Purpose built by</span><img src="/brand/bigsea-logo.svg" alt="Big Sea" width="54" height="15"></a></p>

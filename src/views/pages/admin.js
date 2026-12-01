@@ -1,4 +1,5 @@
 import { html } from '../html.js';
+import { cityOptions } from '../city-options.js';
 import { MILESTONES } from '../../domain/milestones.js';
 import { csrfField, errorSummary } from '../forms.js';
 import { CATEGORIES, categoryLabel } from '../../domain/categories.js';
@@ -32,7 +33,7 @@ function cityBarBlock(bar) {
   return html`<form method="post" action="/admin/city/use" class="city-bar inline-form">
   ${csrfField(csrf)}<input type="hidden" name="back" value="${back}">
   <label for="admin-city">City</label>
-  <select id="admin-city" name="city">${cities.map((c) => html`<option value="${c.key}"${c.key === city.key ? html` selected` : ''}>${c.name}</option>`)}</select>
+  <select id="admin-city" name="city">${cityOptions(cities, (c) => c.key === city.key)}</select>
   <button type="submit" class="btn btn-small">Switch</button>
 </form>`;
 }

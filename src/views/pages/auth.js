@@ -1,4 +1,6 @@
 import { html } from '../html.js';
+import { cityOptions } from '../city-options.js';
+import { citiesByState } from '../../domain/city.js';
 import { cityPath } from '../urls.js';
 import { avatar } from '../avatar.js';
 import { csrfField, errorSummary, field, PHOTO_ACCEPT } from '../forms.js';
@@ -168,11 +170,11 @@ function homeCityForm({ csrf, user, cities, error }) {
   ${csrfField(csrf)}
   <div class="field${error ? ' field-error' : ''}"><label for="city">Parks Passport opens in</label>
     ${error ? html`<p class="error-text" id="city-error">${error}</p>` : ''}
-    <select id="city" name="city"${error ? html` aria-invalid="true" aria-describedby="city-error"` : ''}>${cities.map((c) => html`<option value="${c.key}"${c.id === home ? html` selected` : ''}>${c.copy.place}</option>`)}</select></div>
+    <select id="city" name="city"${error ? html` aria-invalid="true" aria-describedby="city-error"` : ''}>${cityOptions(cities, (c) => c.id === home)}</select></div>
   <p class="hint">Away from home? When you open Parks Passport near another city, we'll offer its parks.</p>
   <button type="submit" class="btn">Save home city</button>
 </form>
-<p class="muted">Just looking: ${cities.map((c, i) => html`${i ? ' · ' : ''}<a href="${cityPath(c)}">${c.copy.short}</a>`)}</p>
+<p class="muted">Just looking: ${citiesByState(cities).flatMap((g) => g.cities).map((c, i) => html`${i ? ' · ' : ''}<a href="${cityPath(c)}">${c.copy.short}</a>`)}</p>
 </section>`;
 }
 

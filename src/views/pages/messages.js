@@ -1,6 +1,7 @@
 // Messages from the team (SPEC Flow 20): Admin › Messages (list, compose, review and publish) and
 // the member's delivered messages (rendered by the layout, played by public/js/message.js).
 import { html } from '../html.js';
+import { cityOptions } from '../city-options.js';
 import { csrfField, errorSummary } from '../forms.js';
 import { badgeArt } from '../badge-art.js';
 import { EFFECTS, AUDIENCES, TITLE_MAX, BODY_MAX, stateOf } from '../../domain/messages.js';
@@ -87,7 +88,7 @@ ${errorSummary(errors, { title: 'Title', body: 'Message', city: 'City', badge: '
   <fieldset class="field" id="audience"><legend>Who gets it</legend>${err('audience')}
     ${radio('everyone', AUDIENCES.everyone)}
     ${radio('city', AUDIENCES.city, html`<div class="field indent${errors.city ? ' field-error' : ''}"><label for="city">City</label>${err('city')}
-      <select id="city" name="city"><option value="">Choose…</option>${cities.map((c) => html`<option value="${c.key}"${v.city === c.key || v.audience_ref === c.key ? html` selected` : ''}>${c.name}</option>`)}</select></div>`)}
+      <select id="city" name="city"><option value="">Choose…</option>${cityOptions(cities, (c) => v.city === c.key || v.audience_ref === c.key)}</select></div>`)}
     ${radio('badge', AUDIENCES.badge, html`<div class="field indent${errors.badge ? ' field-error' : ''}"><label for="badge">Badge</label>${err('badge')}
       <select id="badge" name="badge"><option value="">Choose…</option>${badges.map((b) => html`<option value="${b.slug}"${v.badge === b.slug || v.audience_ref === b.slug ? html` selected` : ''}>${b.name}</option>`)}</select></div>`)}
     ${picked.length || v.audience === 'picked' ? radio('picked', html`${AUDIENCES.picked}: ${picked.map((u) => u.display_name).join(', ') || 'none'}`) : ''}

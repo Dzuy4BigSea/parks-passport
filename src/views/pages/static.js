@@ -9,6 +9,7 @@ import { badgeArt } from '../badge-art.js';
 import { postcard } from './parks.js';
 import { spreadStamp } from '../postmark.js';
 import { cityPath, parkPath } from '../urls.js';
+import { citiesByState } from '../../domain/city.js';
 
 const tiles = (motifs) => motifs.map((m, i) => html`<span class="tile" style="--i:${i}">${motifIcon(m)}</span>`);
 
@@ -40,7 +41,10 @@ function citySwitcher(cities, theme) {
   return html`<section class="city-switch" aria-labelledby="cities-h">
   <h2 id="cities-h">Parks Passport cities</h2>
   <p class="muted">One passport, every city. Your points, level and most badges travel with you.</p>
-  <ul class="city-list">${cities.map((c) => html`<li><a class="btn${c.key === theme.key ? ' btn-primary' : ''}" href="${cityPath(c)}"${c.key === theme.key ? html` aria-current="page"` : ''}>${c.copy.place}</a></li>`)}</ul>
+  <div class="city-states">${citiesByState(cities).map(({ state, cities: list }) => html`<div class="city-state">
+    <h3>${state}</h3>
+    <ul class="city-list">${list.map((c) => html`<li><a href="${cityPath(c)}"${c.key === theme.key ? html` aria-current="page"` : ''}>${c.name}</a></li>`)}</ul>
+  </div>`)}</div>
 </section>`;
 }
 
