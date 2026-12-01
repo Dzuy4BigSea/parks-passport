@@ -616,3 +616,12 @@ hand-on order, Admin › Groups), the groups e2e at 375 px with axe.
 
 Checks: `test/unit/groups.test.js` (404 for members, errors, owner hand-over, limits ignored,
 declines quiet), the Admin › Groups pages at 375 px with axe in the groups e2e.
+
+### M49 — "Your pals" as one ranked list (Flow 8)
+- The leaderboard and the pals list become one "Your pals" list, ranked by parks then points; pals
+  with a private passport are listed last, unranked, without counts. Each pal's actions (passport,
+  invite to a group, remove) move into a "⋯" menu (a `<details>`). Order: requests, your pals,
+  make new pals, feed.
+
+Checks: `test/unit/pals.test.js` (ranking, private pals unranked and without counts, the menu),
+`test/e2e/pals.spec.js` (the menu at 375 px inside the screen, axe clean); full e2e suite.
