@@ -20,6 +20,8 @@ HTML, SQLite at `/data/app.db`.
   (from Florida DEP's open data; the parks site blocks bots): `node scripts/seed-florida-state-parks.js`. Tampa (the City's Parks Finder
   ArcGIS layer): `node scripts/seed-tampa.js`. Buncombe County, NC (into Asheville and the Buncombe pack;
   the county's GIS layer): `node scripts/seed-buncombe.js`.
+  Reference lists of US states/counties/cities and the parks-source research tracker:
+  `node scripts/build-reference.js <sub-est2025.csv>` (see `research/README.md`).
   Behind a proxy, add `NODE_USE_ENV_PROXY=1`. Each city is a pack in `seed/cities/<key>/` (SPEC Flow 14); its share
   image is `node scripts/make-og-image.js <key>`.
 - Budgets (CI `budgets` job): `npm run lighthouse` (mobile Performance ≥ 90), `npm run check:memory`
