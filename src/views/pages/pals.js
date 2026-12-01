@@ -119,7 +119,7 @@ function palMenu(p, { csrf, groups }) {
       </form>` : html`<a class="pal-menu-item" href="/groups">Start or join a group</a>`}
       <form method="post" action="/pals/${p.handle}/remove">
         ${csrfField(csrf)}
-        <button type="submit" class="btn btn-quiet btn-small pal-remove">Remove<span class="visually-hidden"> ${p.display_name}</span> as a pal</button>
+        <button type="submit" class="btn btn-quiet btn-small pal-remove">Remove as a pal<span class="visually-hidden">: ${p.display_name}</span></button>
       </form>
     </div>
   </details>`;

@@ -193,7 +193,7 @@ test('your pals: me and visible pals ranked by parks, then points; private pals 
   assert.match(board, /<span class="visually-hidden">Not ranked<\/span>[\s\S]*cat[\s\S]*Passport private · @cat/);
   assert.doesNotMatch(board, /1 park · 10 pts/, 'a private pal\u2019s counts never show');
   // Each pal has a menu: their passport (when visible), a group invite or a way to start one, and Remove.
-  assert.match(board, /aria-label="Options for ben"[\s\S]*See ben’s passport[\s\S]*Start or join a group[\s\S]*Remove<span class="visually-hidden"> ben<\/span> as a pal/);
+  assert.match(board, /aria-label="Options for ben"[\s\S]*See ben’s passport[\s\S]*Start or join a group[\s\S]*Remove as a pal<span class="visually-hidden">: ben<\/span>/);
   assert.match(board, /aria-label="Options for cat"[\s\S]*Their passport is private/);
 });
 

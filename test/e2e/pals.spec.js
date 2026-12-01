@@ -45,7 +45,7 @@ test('invite a pal, share, see each other in the feed and leaderboard, then go p
   await ben.locator('summary[aria-label="Options for Ana"]').click();
   const panel = ben.locator('.pal-menu[open] .pal-menu-panel');
   await expect(panel).toContainText('See Ana’s passport');
-  await expect(panel.getByRole('button', { name: 'Remove Ana as a pal' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^Remove as a pal\s*:\s*Ana$/ })).toBeVisible();
   const box = await panel.boundingBox();
   expect(box.x >= 0 && box.x + box.width <= 375).toBe(true);
   expect(await ben.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -73,7 +73,7 @@ test('invite a pal, share, see each other in the feed and leaderboard, then go p
   // Ana removes Ben; Ben no longer sees her in the feed.
   await page.goto('/pals');
   await page.locator('summary[aria-label="Options for Ben"]').click();
-  await page.getByRole('button', { name: 'Remove Ben as a pal' }).click();
+  await page.getByRole('button', { name: /^Remove as a pal\s*:\s*Ben$/ }).click();
   await ben.goto('/pals');
   await expect(ben.locator('.feed')).toHaveCount(0);
 });
