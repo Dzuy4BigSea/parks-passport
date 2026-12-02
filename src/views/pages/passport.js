@@ -101,7 +101,8 @@ export function passportPage({ teamBadges = [], user, csrf, parks, history, poin
   // Visits in more than one city: say which city each history row is in.
   const manyCities = new Set(history.map((v) => v.city_key)).size > 1;
   const here = theme.key ? cityPath(theme, '/passport') : '/passport';
-  const earned = badges.filter((b) => b.state === 'earned');
+  // Numbered badges (Founding Member, limited editions) lead; the rest keep their order.
+  const earned = badges.filter((b) => b.state === 'earned').sort((a, b) => Boolean(b.serial) - Boolean(a.serial));
   const levelPct = Math.round(level.progress * 100);
 
   // The newest stamps in this city, for the right-hand page of the cover.
