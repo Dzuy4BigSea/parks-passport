@@ -8,8 +8,8 @@ import { VISIBILITY_LABELS } from '../../domain/visibility.js';
 import { avatar, sharesWithPals } from '../avatar.js';
 import { REACTIONS, reactionRef } from '../../domain/reactions.js';
 
-// The five reactions under a pal's stamp, badge or photo (SPEC Flow 26). Each is a small form, so it
-// works without JS; public/js/reactions.js toggles it in place.
+// The heart under a pal's stamp, badge or photo (SPEC Flow 26). It's a small form, so it works
+// without JS; public/js/reactions.js toggles it in place.
 function reactionBar(item, { reactions, csrf, page }) {
   const type = item.type === 'stamp' ? 'visit' : item.type;
   const { counts = {}, mine = new Set() } = reactions?.get(reactionRef(type, item.target_id, item.user_id)) || {};
@@ -28,18 +28,31 @@ function feedItem(item, ctx) {
   const who = html`${avatar(item.user, { size: 28, visible: sharesWithPals(item.user) })} <a href="/u/${item.user.handle}">${item.user.display_name}</a>`;
   const anchor = `r-${item.type === 'stamp' ? 'visit' : item.type}-${item.target_id}-${item.user_id}`;
   const bar = ctx ? reactionBar(item, ctx) : '';
-  const when = formatDate(localDate(new Date(item.at)));
   if (item.type === 'stamp') {
+    // The day heading shows when it was stamped; a stamp logged for another day says which.
+    const visited = item.visited_on !== item.day ? html` · visited ${formatDate(item.visited_on)}` : '';
     return html`<li class="feed-item" id="${anchor}"><span class="feed-icon" aria-hidden="true">✓</span>
   <p>${who} stamped <a class="park-name" href="${parkPath({ city_key: item.city_key, slug: item.park_slug })}">${item.park_name}</a>
-  <span class="muted">${formatDate(item.visited_on)} · ${METHOD_LABELS[item.method]}</span></p>${bar}</li>`;
+  <span class="muted">${METHOD_LABELS[item.method]}${visited}</span></p>${bar}</li>`;
   }
   if (item.type === 'photo') {
     return html`<li class="feed-item feed-photo" id="${anchor}"><a class="toned" href="/photos/${item.photo_id}/full"><img src="/photos/${item.photo_id}/thumb" alt="${item.caption || `Photo of ${item.park_name}`}" width="72" height="72" loading="lazy"></a>
-  <p>${who} added a photo of <a class="park-name" href="${parkPath({ city_key: item.city_key, slug: item.park_slug })}">${item.park_name}</a> <span class="muted">${when}</span></p>${bar}</li>`;
+  <p>${who} added a photo of <a class="park-name" href="${parkPath({ city_key: item.city_key, slug: item.park_slug })}">${item.park_name}</a></p>${bar}</li>`;
   }
   return html`<li class="feed-item" id="${anchor}">${badgeArt(item.badge_art, 'feed-icon')}
-  <p>${who} earned the <strong>${item.badge_name}</strong> badge <span class="muted">${when}</span></p>${bar}</li>`;
+  <p>${who} earned the <strong>${item.badge_name}</strong> badge</p>${bar}</li>`;
+}
+
+// The feed under one heading per day ("November 29, 2026"), newest first.
+function feedByDay(items, ctx) {
+  const days = [];
+  for (const item of items) {
+    const day = localDate(new Date(item.at));
+    if (days.at(-1)?.day !== day) days.push({ day, items: [] });
+    days.at(-1).items.push({ ...item, day });
+  }
+  return days.map((d) => html`<h3 class="feed-day">${formatDate(d.day)}</h3>
+  <ul class="feed">${d.items.map((i) => feedItem(i, ctx))}</ul>`);
 }
 
 function requestsSection({ requests, csrf }) {
@@ -175,7 +188,7 @@ ${makePalsSection({ csrf, inviteUrl, friendCode, codeError, codeValue })}
 
 <section aria-labelledby="feed-h">
   <h2 id="feed-h">What your pals are up to</h2>
-  ${feed.items.length ? html`<ul class="feed">${feed.items.map((i) => feedItem(i, { reactions, csrf, page }))}</ul>` : html`<p>Nothing yet. Pals' stamps and badges show up here when they share their passport with you.</p>`}
+  ${feed.items.length ? feedByDay(feed.items, { reactions, csrf, page }) : html`<p>Nothing yet. Pals' stamps and badges show up here when they share their passport with you.</p>`}
   <nav class="pager" aria-label="Feed pages">
     ${page > 1 ? html`<a href="/pals?page=${page - 1}">Newer</a>` : ''}
     ${feed.hasMore ? html`<a href="/pals?page=${page + 1}">Older</a>` : ''}

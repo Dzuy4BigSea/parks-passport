@@ -822,15 +822,17 @@ Done when:
 ### Flow 26: Reactions between Park Pals
 As a member, I cheer on my Park Pals' accomplishments with a tap, so that exploring feels shared.
 Done when:
-- [ ] Each stamp, badge and photo in the Pals feed has five reactions: 🎉 Nice one, 🌳 Love this
-      park, 🔥 On fire, 👏 Bravo, ☀️ Sunshine. A tap adds mine and a second tap takes it back
-      (one of each per person per item). Each shows its count, and mine look pressed. It toggles
-      in place, or posts and comes back to the item without JS.
+- [ ] Each stamp, badge and photo in the Pals feed has one reaction, a heart (❤️ Love it). A tap
+      adds mine and a second tap takes it back (one per person per item). It shows its count, and
+      mine looks pressed. It toggles in place, or posts and comes back to the item without JS.
+      (Earlier reactions 🎉🌳🔥👏☀️ became one heart per person per item.)
+- [ ] The feed is grouped under one heading per day ("November 29, 2026"), newest first; items
+      don't repeat the date. A stamp logged for another day says "visited <date>".
 - [ ] Only a pal who can see the item in their feed can react (404 otherwise): the pal's stamps
       and badges while they share their passport, and photos shared with pals or anyone. Not on
       your own.
 - [ ] The owner gets **one notification per item**, replaced (unread, on top) as reactions arrive:
-      "Ana and 2 others reacted 🎉🌳 to your stamp at Crescent Lake Park." Taking a reaction back
+      "Ana and 2 others reacted ❤️ to your stamp at Crescent Lake Park." Taking a reaction back
       doesn't notify.
 - [ ] Reactions go with the item (a deleted stamp or photo, a revoked badge) and with the pal link
       (unlinked pals' reactions on each other's things are removed).

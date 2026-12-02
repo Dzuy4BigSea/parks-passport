@@ -1,14 +1,11 @@
-// Reactions between Park Pals (SPEC Flow 26). A pal taps one of five reactions on a stamp, badge or
-// photo they can see in the Pals feed; tapping again takes it back. The owner gets one grouped
-// notification per item ("Ana and 2 others reacted 🎉 to your stamp at Crescent Lake Park").
+// Reactions between Park Pals (SPEC Flow 26). A pal taps the heart on a stamp, badge or photo they
+// can see in the Pals feed; tapping again takes it back. The owner gets one grouped notification
+// per item ("Ana and 2 others reacted ❤️ to your stamp at Crescent Lake Park").
 import { notify } from './notifications.js';
 
+// One reaction, a heart (migration 039 turned the earlier five into it).
 export const REACTIONS = {
-  party: { emoji: '🎉', label: 'Nice one' },
-  tree: { emoji: '🌳', label: 'Love this park' },
-  fire: { emoji: '🔥', label: 'On fire' },
-  clap: { emoji: '👏', label: 'Bravo' },
-  sun: { emoji: '☀️', label: 'Sunshine' },
+  heart: { emoji: '❤️', label: 'Love it' },
 };
 export const TARGETS = ['visit', 'badge', 'photo'];
 
@@ -82,7 +79,7 @@ function groupedNotice(db, item, { type, id }, now) {
   notify(db, item.ownerId, { kind: 'reaction', text: reactionNoticeText(db, ref) || '', link: item.link, ref }, { now });
 }
 
-/** "Ana and 2 others reacted 🎉🌳 to your stamp at A Park." as things stand now; null if none are left. */
+/** "Ana and 2 others reacted ❤️ to your stamp at A Park." as things stand now; null if none are left. */
 export function reactionNoticeText(db, ref) {
   const m = /^reaction:(visit|badge|photo):(\d+):(\d+)$/.exec(String(ref));
   if (!m) return null;
