@@ -222,3 +222,14 @@ test('deactivating a park never takes badges away; only all_parks uses active pa
   const ctx = (await import('../../src/domain/badges/index.js')).buildContext(db, user.id);
   assert.equal(RULES.all_parks.evaluate({}, ctx).target, 1);
 });
+
+test('numbered badges (Founding Member, limited editions) lead the earned badges; the rest keep their order', async () => {
+  const { passportPage } = await import('../../src/views/pages/passport.js');
+  const b = (name, extra = {}) => ({ state: 'earned', art: '🌱', name, description: '', awarded_at: '2026-06-02T15:00:00.000Z', ...extra });
+  const view = passportPage({
+    user: { display_name: 'Sam' }, csrf: 'x', parks: [], history: [], points: 10, level: levelFor(10),
+    badges: [b('First Stamp'), b('Trail Planner'), b('Founding Member', { serial: 12 }), b('Say Cheese'), b('Early Bird Edition', { serial: 3, limited_count: 100 })],
+  });
+  const names = [...String(view.body).matchAll(/<span class="badge-name">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(names, ['Founding Member', 'Early Bird Edition', 'First Stamp', 'Trail Planner', 'Say Cheese']);
+});
