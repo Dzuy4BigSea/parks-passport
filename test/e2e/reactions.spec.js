@@ -31,23 +31,23 @@ test('a pal reacts to a stamp in place; the owner gets one grouped notification;
   await ben.goto('/pals');
   const item = ben.locator('.feed-item', { hasText: 'Ana Reacts stamped' });
   const bar = item.getByRole('group', { name: "React to Ana Reacts's stamp" });
-  await expect(bar.getByRole('button')).toHaveCount(5);
-  const party = bar.getByRole('button', { name: /Nice one/ });
-  await party.click();
-  await expect(party).toHaveAttribute('aria-pressed', 'true');
-  await expect(party).toContainText('1');
+  await expect(bar.getByRole('button')).toHaveCount(1);
+  await expect(ben.locator('.feed-day').first()).toBeVisible(); // a heading per day, not a date per item
+  const heart = bar.getByRole('button', { name: /Love it/ });
+  await heart.click();
+  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await expect(heart).toContainText('1');
   await expect(ben).toHaveURL(/\/pals$/); // in place, no reload
-  await bar.getByRole('button', { name: /Love this park/ }).click();
-  await expect(bar.getByRole('button', { name: /Love this park/ })).toHaveAttribute('aria-pressed', 'true');
   await expectNoAxeViolations(ben);
   expect(await ben.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   // Tap again to take it back.
-  await party.click();
-  await expect(party).toHaveAttribute('aria-pressed', 'false');
-  await expect(party.locator('.react-count')).toHaveText('');
+  await heart.click();
+  await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  await expect(heart.locator('.react-count')).toHaveText('');
+  await heart.click(); // and back on, so Ana is notified
 
   await page.goto('/notifications');
-  await expect(page.locator('main')).toContainText('Ben Reacts reacted');
+  await expect(page.locator('main')).toContainText('Ben Reacts reacted ❤️');
   await expect(page.locator('main')).toContainText('to your stamp at Woodlawn Park.');
   await expectNoAxeViolations(page);
 });
