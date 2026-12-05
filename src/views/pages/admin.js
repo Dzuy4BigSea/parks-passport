@@ -551,7 +551,8 @@ ${sendError ? html`<p class="notice" role="alert" tabindex="-1" data-announce>${
 const METHOD_NAMES = { gps: 'GPS', photo: 'Photo', honor: 'Honor system' };
 function barTable({ caption, rows, label, value, extra = null }) {
   const max = Math.max(1, ...rows.map((r) => r[value]));
-  return html`<div class="table-wrap"><table class="stats-table">
+  // Focusable, so keyboard users can scroll it when a long park name makes it wider than the screen.
+  return html`<div class="table-wrap" tabindex="0" role="region" aria-label="${caption}"><table class="stats-table">
   <caption>${caption}</caption>
   <thead><tr><th scope="col">${label.title}</th><th scope="col">Check-ins</th>${extra ? html`<th scope="col">${extra.title}</th>` : ''}</tr></thead>
   <tbody>${rows.map((r) => html`<tr><th scope="row">${label.get(r)}</th>
