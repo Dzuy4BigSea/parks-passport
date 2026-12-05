@@ -193,3 +193,48 @@ test('a message from the team opens first, then its badge is revealed', async ({
   await reveal.getByRole('button', { name: /Tap to reveal/ }).click();
   await expect(reveal.locator('.reveal-name')).toHaveText('Two-City Explorer');
 });
+
+test.describe('becoming a Troop Leader', () => {
+  test.use({ geolocation: { latitude: 27.78795, longitude: -82.64004, accuracy: 15 }, permissions: ['geolocation'] });
+
+  test('the reveal says what groups can do, with a way to start one; axe clean at 375px', async ({ page }) => {
+    const email = uniqueEmail('troop');
+    const signedUp = await signUpCelebrating(page, 'Troy Leader', email);
+    await page.getByRole('dialog', { name: 'Welcome, Troy!' }).getByRole('button', { name: 'Start exploring' }).click();
+    await dismissEarlyBird(page, signedUp);
+    // Nine earlier GPS check-ins; the tenth, below, earns Troop Leader.
+    const db = new Database(path.join(process.env.PP_E2E_DATA_DIR, 'app.db'));
+    const user = db.prepare('SELECT id FROM users WHERE email = ?').pluck().get(email);
+    const park = db.prepare("SELECT id FROM parks WHERE slug = 'abercrombie-park'").pluck().get();
+    for (let i = 1; i <= 9; i++) {
+      const day = `2026-01-${String(i).padStart(2, '0')}`;
+      db.prepare("INSERT INTO visits (user_id, park_id, visited_on, visited_at, method, lat, lng, created_at) VALUES (?, ?, ?, ?, 'gps', 27.8, -82.7, ?)").run(user, park, day, `${day}T15:00:00Z`, `${day}T15:00:00Z`);
+    }
+    db.close();
+    await page.getByRole('navigation', { name: 'Quick' }).getByRole('link', { name: 'Stamp' }).click();
+    await expect(page).toHaveURL(/\?stamped=\d+$/);
+    const reveal = page.locator('.fx-reveal');
+    // Open each new badge until Troop Leader.
+    for (let i = 0; i < 10; i++) {
+      await reveal.locator('.reveal-card').click();
+      const name = (await reveal.locator('.reveal-name').textContent()).trim();
+      if (name === 'Troop Leader') break;
+      await reveal.locator('.reveal-next').click();
+    }
+    await expect(reveal.locator('.reveal-name')).toHaveText('Troop Leader');
+    const howto = reveal.locator('.reveal-howto');
+    await expect(howto).toBeVisible();
+    await expect(howto).toContainText('You can start your own groups now.');
+    await expect(howto).toContainText('Bring people in:');
+    await expect(howto.getByRole('link', { name: 'Start a group' })).toBeFocused();
+    await expect(reveal.locator('.reveal-next')).toHaveText('Maybe later'); // it comes last
+    await expectNoAxeViolations(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if (process.env.SHOT) { await page.waitForTimeout(1200); await page.screenshot({ path: `${process.env.SHOT}-reveal.png` }); }
+    await howto.getByRole('link', { name: 'Start a group' }).click();
+    await expect(page).toHaveURL(/\/groups#start-h$/);
+    await expect(page.getByRole('heading', { name: 'You can start your own groups' })).toBeVisible();
+    await expectNoAxeViolations(page);
+    if (process.env.SHOT) await page.locator('.groups-howto').screenshot({ path: `${process.env.SHOT}-groups.png` });
+  });
+});

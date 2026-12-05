@@ -9,6 +9,7 @@ import { totalPoints } from '../gamification/points.js';
 import { levelFor } from './levels.js';
 
 export const TROOP_LEADER_GPS = 10; // check-ins by GPS that unlock creating groups
+export const TROOP_LEADER_SLUG = 'troop-leader';
 export const CREATE_EARNED = 3; // groups a Troop Leader can start
 export const JOIN_BASE = 5; // groups anyone can be in
 export const JOIN_UNLOCK_GPS = 25; // ...and after this many GPS check-ins
@@ -20,6 +21,13 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // as friend codes: no 
 const newCode = () => Array.from({ length: 8 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
 const iso = (now) => now.toISOString();
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+/**
+ * The "You can start groups" email goes once per member, ever: true the first time this is asked
+ * (and records it), false after. Migration 040 counted existing Troop Leaders as sent.
+ */
+export const claimGroupsWelcome = (db, userId, { now = new Date() } = {}) => db.prepare(
+  'UPDATE users SET groups_welcome_at = ? WHERE id = ? AND groups_welcome_at IS NULL').run(now.toISOString(), userId).changes === 1;
 
 export const gpsCheckins = (db, userId) => db.prepare("SELECT COUNT(*) FROM visits WHERE user_id = ? AND method = 'gps'").pluck().get(userId);
 

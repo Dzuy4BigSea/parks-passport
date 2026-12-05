@@ -6,6 +6,20 @@ import { formatCode } from '../../domain/pals.js';
 import { TROOP_LEADER_GPS, JOIN_UNLOCK_GPS, NAME_MAX, DESCRIPTION_MAX } from '../../domain/groups.js';
 import { METRICS } from '../../domain/group-goals.js';
 import { badgeArt } from '../badge-art.js';
+import { groupsHowTo } from '../groups-howto.js';
+
+// A Troop Leader's "what you can do with groups": open until they start their first group, then
+// folded away. Members who can't start groups yet don't see it (they see the unlock progress).
+function howToSection(a) {
+  if (!a.createLimit) return '';
+  if (a.owned || !a.canCreate) {
+    return html`<details class="groups-howto"><summary>How groups work</summary>${groupsHowTo({ cta: a.canCreate })}</details>`;
+  }
+  return html`<section class="groups-howto" aria-labelledby="howto-h">
+  <h2 id="howto-h">You can start your own groups</h2>
+  ${groupsHowTo({ cta: a.canCreate, headingId: 'howto-h' })}
+</section>`;
+}
 
 const shortDate = (isoStr) => new Date(isoStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
@@ -98,6 +112,7 @@ export function groupsPage({ csrf, groups, invites, asked = [], allowance, error
 <h1>Groups</h1>
 <p class="lede">Explore as a team: your gym, your run club, your class. ${PRIVACY}</p>
 ${notice(note)}
+${howToSection(a)}
 
 ${invites.length ? html`<section id="invites" aria-labelledby="invites-h">
 <h2 id="invites-h">Invites</h2>
