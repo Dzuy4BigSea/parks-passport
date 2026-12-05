@@ -2011,3 +2011,28 @@ svg.gary-art { height: auto; }
 .closure-tag.is-closed, .closure-note.is-closed { background: var(--pink-tint); color: var(--pink-ink); }
 .closure-note { margin: 0.6rem 0 0.2rem; padding: 0.55rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.92rem; line-height: 1.4; }
 .closure-note a { color: inherit; font-weight: 600; }
+
+/* ---------- Groups how-to (SPEC Flow 23): the new Troop Leader's "what you can do with groups" ---------- */
+.howto-steps { margin: 0.4rem 0; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+.howto-steps li::marker { font-weight: 800; color: var(--pink-ink); }
+.howto-cta { margin: 0.6rem 0 0; }
+.groups-howto { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem 1.1rem; margin: 0 0 1.5rem; }
+.groups-howto h2 { margin-top: 0; }
+.groups-howto > summary { cursor: pointer; font-weight: 800; }
+/* In the announcement banner (no JS, or celebrations off): under the badge, full width. */
+.announce:has(.announce-howto) { flex-wrap: wrap; }
+.announce-howto { flex-basis: 100%; text-align: left; }
+.announce-howto .hint { color: var(--ink); }
+/* In the reveal popup: a light card under the badge once it's open. */
+.reveal-howto { width: 100%; text-align: left; background: #fffaf0; color: var(--ink); border-radius: 18px; padding: 0.85rem 1rem; animation: fx-pop 0.45s 0.3s both cubic-bezier(.2, 1.4, .4, 1); }
+.reveal-howto[hidden] { display: none; }
+.reveal-howto .announce-howto > p:first-child { margin: 0; }
+.reveal-howto .howto-cta .btn { width: 100%; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .reveal-howto { animation: none; } }
+/* A shorter card when the how-to shows, so "Maybe later" stays on a phone screen. */
+.fx-reveal:has(.reveal-howto:not([hidden])) :is(.reveal-card, .reveal-flip, .reveal-face) { min-height: 13rem; }
+.fx-reveal:has(.reveal-howto:not([hidden])) .reveal-art .announce-art { width: 4rem; height: 4rem; font-size: 2.4rem; }
+.fx-reveal:has(.reveal-howto:not([hidden])) .reveal-stage { gap: 0.6rem; }
+/* "Maybe later" under the how-to: a light outline on the dark backdrop. */
+.reveal-next.btn-quiet { color: #fffaf0; background: transparent; border: 2px solid rgba(255, 250, 240, 0.6); box-shadow: none; }
+.reveal-next.btn-quiet:hover { background: rgba(255, 250, 240, 0.15); }

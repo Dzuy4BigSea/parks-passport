@@ -718,6 +718,13 @@ Done when:
       lets me start up to 3 groups. Before that, Groups shows my progress toward it. An admin can
       set any member's limits in Admin › Members › Groups (0 to 50; empty means what they've
       earned).
+- [ ] **What groups can do:** becoming a Troop Leader shows a short how-to with the badge reveal
+      (start one; bring people in by inviting Park Pals or sharing the code or link; set a goal
+      together for a team badge; members see names and counts, never locations) and a "Start a
+      group" button. The Groups page shows the same how-to to anyone who can start groups: up top
+      until they start their first, then folded away as "How groups work". And one email, "You can
+      start groups", goes out the first time a member earns Troop Leader (never again, and not to
+      members who were already Troop Leaders); its wording is editable in Admin › Email › Messages.
 - [ ] **Starting:** a group has a name (40 characters), an emoji and an optional description
       (200). I'm its owner and first member.
 - [ ] **Joining, three ways:** (1) a member invites one of their Park Pals, from the group page or

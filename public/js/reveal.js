@@ -20,8 +20,12 @@ if (box && celebrationsOn()) {
       art: a.querySelector('.announce-art')?.cloneNode(true) || null,
       title,
       desc: text('.announce-desc'),
+      // Troop Leader: what you can do with groups, shown under the card once it's open.
+      howto: a.querySelector('.announce-howto')?.cloneNode(true) || null,
     };
-  }).filter((i) => i.title);
+  }).filter((i) => i.title)
+    // The groups how-to goes last: its "Start a group" link leaves the page.
+    .sort((a, b) => Boolean(a.howto) - Boolean(b.howto));
   if (!items.length) {
     // nothing to show
   } else if (document.querySelector('[data-messages]')) {
@@ -50,8 +54,9 @@ function show(items) {
   const hint = el('p', { class: 'reveal-hint' }, 'Tap the card to reveal it');
   const live = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
   const count = el('p', { class: 'reveal-count' });
+  const howto = el('div', { class: 'reveal-howto', hidden: true });
   const next = el('button', { type: 'button', class: 'btn btn-pop btn-big reveal-next', hidden: true });
-  const stage = el('div', { class: 'reveal-stage' }, kicker, card, hint, live, next, count);
+  const stage = el('div', { class: 'reveal-stage' }, kicker, card, hint, howto, live, next, count);
   const dialog = el('div', { class: 'fx-reveal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'reveal-kicker' }, el('div', { class: 'reveal-backdrop' }), stage);
   if (reducedMotion()) dialog.classList.add('is-still');
 
@@ -74,6 +79,8 @@ function show(items) {
     card.disabled = false;
     hint.hidden = false;
     next.hidden = true;
+    howto.hidden = true;
+    howto.replaceChildren(...(item.howto ? [item.howto.cloneNode(true)] : []));
     count.textContent = items.length > 1 ? `${index + 1} of ${items.length}` : '';
     card.focus();
   }
@@ -84,15 +91,18 @@ function show(items) {
     dialog.classList.add('is-revealed');
     card.removeAttribute('aria-label'); // now named by what it shows
     hint.hidden = true;
-    live.textContent = `${item.kind === 'level' ? '' : 'New badge: '}${item.title}${item.serial ? `, limited edition ${item.serial}` : ''}. ${item.desc} ${item.note}`.trim();
+    live.textContent = `${item.kind === 'level' ? '' : 'New badge: '}${item.title}${item.serial ? `, limited edition ${item.serial}` : ''}. ${item.desc} ${item.note} ${item.howto?.textContent.replace(/\s+/g, ' ') || ''}`.trim();
     buzz(item.kind === 'lucky' || item.kind === 'level' ? [30, 60, 30, 60, 60] : [20, 50, 35]);
     setTimeout(() => {
       const r = card.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, { count: item.kind === 'lucky' ? 56 : 40 });
     }, reducedMotion() ? 0 : 380);
-    next.textContent = index < items.length - 1 ? 'Next' : 'Awesome!';
+    next.textContent = index < items.length - 1 ? 'Next' : item.howto ? 'Maybe later' : 'Awesome!';
+    next.classList.toggle('btn-quiet', Boolean(item.howto));
+    next.classList.toggle('btn-pop', !item.howto);
+    howto.hidden = !item.howto;
     next.hidden = false;
-    setTimeout(() => next.focus(), reducedMotion() ? 0 : 650);
+    setTimeout(() => (howto.querySelector('a') || next).focus(), reducedMotion() ? 0 : 650);
   }
 
   card.addEventListener('click', reveal);

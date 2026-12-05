@@ -56,6 +56,19 @@ export const EMAIL_KINDS = {
       note: "If you don't have a passport yet, the link sets one up first (it works for 30 days). If you weren't expecting this, you can ignore this email.",
     },
   },
+  groups_unlocked: {
+    label: 'You can start groups',
+    when: 'Sent once, when a member becomes a Troop Leader (10 GPS check-ins) and can start their own groups.',
+    subjectKey: 'subject_groups_unlocked',
+    danger: false,
+    defaults: {
+      preheader: 'Start a group for your gym, run club, class or crew.',
+      heading: "You're a Troop Leader 🎖️",
+      body: "Hi {name},\n\nTen GPS check-ins! You've earned the Troop Leader badge, and with it you can start your own groups. Exploring parks is more fun as a team.\n\nStart one for your gym, run club, class or crew: give it a name and an emoji.\n\nBring people in: invite your Park Pals from the group page, or share the group's code or link with anyone.\n\nSet a goal together, like 25 parks this month, and everyone in the group earns the team badge when you reach it.",
+      button: 'Start a group',
+      note: 'Group members see your display name and your counts (parks, check-ins, badges, level), never your locations, photos or visits. We send this email once.',
+    },
+  },
   delete_account: {
     label: 'Confirm account deletion',
     when: 'Sent when a member asks to delete their account.',

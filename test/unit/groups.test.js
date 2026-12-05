@@ -529,3 +529,53 @@ test('asking with the link: the Groups page says you\'re waiting (no code needed
   // Typing the code of a group you're in opens it, as the link does.
   assert.equal((await kim.c.post('/groups/join', { code: code('Walk Club') })).headers.location, `/groups/${id}`);
 });
+
+test('becoming a Troop Leader: the badge reveal and the Groups page say what groups can do, and one email goes out', async () => {
+  const { db, app, mailer, people, gps } = await world();
+  const { ana } = people;
+  gps('ana', 9);
+  assert.doesNotMatch((await ana.c.get('/groups')).body, /class="groups-howto"/); // not a Troop Leader yet
+  const checkin = () => ana.c.post('/st-pete/parks/b-park/checkin', { lat: '27.81', lng: '-82.71', accuracy: '10' });
+  const res = await checkin();
+  assert.equal(res.statusCode, 303);
+  await app.mailIdle();
+  const mails = mailer.sent.filter((m) => m.to === 'ana@example.com' && /groups/i.test(m.subject));
+  assert.equal(mails.length, 1);
+  assert.equal(mails[0].subject, 'You can start Parks Passport groups now');
+  assert.match(mails[0].text, /invite your Park Pals/);
+  assert.match(mailer.linkIn(mails[0]), /\/groups#start-h$/);
+  // The badge reveal (next page) carries the how-to and a way in.
+  const next = (await ana.c.get(res.headers.location)).body;
+  assert.match(next, /New badge: Troop Leader/);
+  assert.match(next, /<div class="announce-howto"><p><strong>You can start your own groups now\.<\/strong><\/p>/);
+  assert.match(next, /<a class="btn btn-pop" href="\/groups#start-h">Start a group<\/a>/);
+  // The Groups page: the how-to up top until the first group, then folded away.
+  let page = (await ana.c.get('/groups')).body;
+  assert.match(page, /<h2 id="howto-h">You can start your own groups<\/h2>/);
+  assert.match(page, /Bring people in:/);
+  await ana.c.post('/groups', { name: 'Run Club', emoji: '🏃' });
+  page = (await ana.c.get('/groups')).body;
+  assert.match(page, /<details class="groups-howto"><summary>How groups work<\/summary>/);
+  // Losing the badge and earning it again doesn't send the email twice.
+  db.prepare("DELETE FROM user_badges WHERE user_id = ? AND badge_id = (SELECT id FROM badges WHERE slug = 'troop-leader')").run(ana.id);
+  const visit = db.prepare("SELECT id FROM visits WHERE user_id = ? AND visited_on = '2026-06-06'").pluck().get(ana.id);
+  db.prepare('DELETE FROM visits WHERE id = ?').run(visit);
+  await checkin();
+  await app.mailIdle();
+  assert.equal(mailer.sent.filter((m) => m.to === 'ana@example.com' && /groups/i.test(m.subject)).length, 1);
+});
+
+test('no "You can start groups" email for a member an admin stopped from starting groups; its wording is in Admin › Email › Messages', async () => {
+  const { db, app, mailer, people, gps } = await world();
+  const { ben, boss } = people;
+  db.prepare('UPDATE users SET group_create_limit = 0 WHERE id = ?').run(ben.id);
+  gps('ben', 9);
+  await ben.c.post('/st-pete/parks/b-park/checkin', { lat: '27.81', lng: '-82.71', accuracy: '10' });
+  await app.mailIdle();
+  assert.equal(mailer.sent.filter((m) => m.to === 'ben@example.com' && /groups/i.test(m.subject)).length, 0);
+  assert.doesNotMatch((await ben.c.get('/groups')).body, /class="groups-howto"/);
+  db.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').run(boss.id);
+  const admin = await boss.c.get('/admin/email/messages/groups_unlocked');
+  assert.equal(admin.statusCode, 200);
+  assert.match(admin.body, /You can start Parks Passport groups now/);
+});

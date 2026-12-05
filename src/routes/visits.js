@@ -16,6 +16,9 @@ import { formatDate, localDate } from '../domain/time.js';
 import { storePhoto, removePhotoFiles } from '../lib/images.js';
 import { addPhoto, attachSameDayPhotos } from '../domain/photos.js';
 import { renderParkPage } from './park-view.js';
+import { TROOP_LEADER_SLUG, claimGroupsWelcome, groupAllowance } from '../domain/groups.js';
+import { memberEmail } from '../views/email.js';
+import { emailCopy } from '../domain/email-copy.js';
 
 const MESSAGES = {
   no_position: "We couldn't read your location. You can stamp on the honor system instead.",
@@ -39,7 +42,15 @@ export default async function visitRoutes(app) {
     const opts = { now: app.now(), random: app.random };
     // Photos already uploaded here that day count toward this stamp (+3).
     attachSameDayPhotos(db, user.id, visit, { now: app.now() });
-    awardBadges(db, user.id, { type: 'visit', id: visit.id }, opts);
+    const earned = awardBadges(db, user.id, { type: 'visit', id: visit.id }, opts);
+    // Just became a Troop Leader: one email on what groups can do (the badge reveal shows it too).
+    if (earned.some((b) => b.slug === TROOP_LEADER_SLUG) && groupAllowance(db, user).canCreate
+      && claimGroupsWelcome(db, user.id, { now: app.now() })) {
+      app.sendMailInBackground({ to: user.email, ...memberEmail({
+        kind: 'groups_unlocked', copy: { ...emailCopy(db, 'groups_unlocked'), subject: app.emailSettings().subject_groups_unlocked },
+        baseUrl: app.config.baseUrl, tagline: app.theme().tagline, name: user.display_name, url: `${app.config.baseUrl}/groups#start-h`,
+      }) });
+    }
     for (const palId of palsAtParkOnDay(db, user.id, visit.park_id, visit.visited_on)) {
       awardBadges(db, palId, { type: 'pal', id: user.id }, { ...opts, random: () => 1 });
     }
