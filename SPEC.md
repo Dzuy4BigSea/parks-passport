@@ -521,8 +521,8 @@ Done when:
       for a look.
 - [ ] **Where you are:** opening the site (`/`), the device's location wins over the home city and
       the last city browsed: the page asks the browser where it is (silently if location is already
-      allowed for the site, otherwise the browser asks once per device; saying no keeps things as
-      they were and isn't asked again) and opens the listed city nearest you within 160 km, with
+      allowed for the site, otherwise the browser asks; only saying no stops it, on that device,
+      and keeps things as they were; it assumes you want the city you're in rather than offering it) and opens the listed city nearest you within 160 km, with
       "Closest new parks" measured from where you are, nearest first. "Nearest city" means the city
       of the nearest park (a city with no parks yet goes by its center), so Indian Rocks Beach opens
       the Gulf Beaches, not St. Pete. Beyond 160 km of every city, the home city opens as before. The
