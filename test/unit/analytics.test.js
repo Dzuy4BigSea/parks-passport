@@ -59,7 +59,7 @@ test('head: consent defaults all denied before GTM loads; GTM from the configure
   const def = body.indexOf("gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'");
   const loader = body.indexOf('<script async src="https://sgtm.example.test/gtm.js?id=GTM-TEST123">');
   assert.ok(def > 0 && loader > def, 'default before the loader');
-  assert.match(body, /<script defer src="\/stats\/script.js" data-website-id="0f2c3d4e-1234-4abc-8def-123456789abc" data-host-url="https:\/\/pp.test\/stats">/);
+  assert.match(body, /<script defer src="\/stats\/script.js" data-website-id="0f2c3d4e-1234-4abc-8def-123456789abc" data-host-url="https:\/\/pp.test\/stats" data-exclude-search="true">/); // no ?lat&lng in pageviews
   // Without ids nothing loads and there is no banner.
   const off = (await client(setup(null).app).get('/')).body;
   assert.ok(!off.includes('gtm.js') && !off.includes('data-website-id') && !off.includes('consent-banner'));

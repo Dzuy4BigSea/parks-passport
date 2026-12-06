@@ -526,7 +526,10 @@ Done when:
       "Closest new parks" measured from where you are, nearest first. "Nearest city" means the city
       of the nearest park (a city with no parks yet goes by its center), so Indian Rocks Beach opens
       the Gulf Beaches, not St. Pete. Beyond 160 km of every city, the home city opens as before. The
-      home city doesn't change. A city's own page (`/st-pete`, a shared link) never moves by itself.
+      home city doesn't change. A city's own page (`/st-pete`, a shared link) never moves by itself,
+      nor does a link to `/` from one of our own pages (the logo): that's moving around, not opening.
+      The position travels in that page's URL only, rounded to about 100 m, and analytics drop the
+      query string.
 - [ ] **Away from home:** signed in, when the home page is opened near another listed city by IP
       only (no device location) within 160 km, it says "You're near Westminster. Explore its parks
       while you're here?" with a link and "Not now", which hides it for that city for a day. The home

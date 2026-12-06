@@ -161,12 +161,30 @@ test.describe('in Lakeland (SPEC Flow 14 "Where you are")', () => {
   test('a St. Pete member opening the site lands in Lakeland, nearest park first; a St. Pete link stays put', async ({ page }) => {
     await signUp(page); // signed up in St. Pete: home
     await page.goto('/');
-    await expect(page).toHaveURL(/\/\?lat=28\.04200&lng=-81\.95500$/);
+    await expect(page).toHaveURL(/\/\?lat=28\.042&lng=-81\.955$/);
     await expect(page.locator('a[href="/lakeland/parks"]').first()).toBeVisible();
     await expect(page.locator('a[href="/st-pete/parks"]')).toHaveCount(0);
     await expectNoAxeViolations(page);
-    // A city's own page never moves by itself.
+    // A city's own page never moves by itself, and neither does a link to "/" from inside the site.
     await page.goto('/st-pete');
     await expect(page).toHaveURL(/\/st-pete$/);
+    await page.evaluate(() => { const a = document.createElement('a'); a.href = '/'; a.id = 'go-home'; a.textContent = 'home'; document.body.append(a); });
+    await page.click('#go-home');
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe('location not allowed', () => {
+  test('opening the site stays put and quietly, and doesn\'t ask again', async ({ page }) => {
+    let loads = 0;
+    page.on('request', (r) => { if (r.isNavigationRequest()) loads += 1; });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/\/$/);
+    expect(loads).toBe(1);
+    await page.goto('/?city=lakeland');
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/\?city=lakeland$/);
   });
 });
