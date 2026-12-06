@@ -67,7 +67,7 @@ test.describe('near me', () => {
     // From the A–Z list (the plain list sorts itself on load: test/e2e/nearest.spec.js).
     await page.goto('/st-pete/parks?sort=az');
     await page.getByRole('button', { name: 'Sort by nearest' }).click();
-    await expect(page).toHaveURL(/lat=27\.80650&lng=-82\.75531/);
+    await expect(page).toHaveURL(/lat=27\.80[67]&lng=-82\.75[56]$/);
     await expect(page.locator('.park-card h2').first()).toHaveText('Abercrombie Park');
     const distances = await page.locator('.distance').allTextContents();
     expect(distances.length).toBeGreaterThan(90);

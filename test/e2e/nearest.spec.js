@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-// The park list opens nearest first (SPEC Flow 2): asked once, A–Z if you say no.
+// The park list opens nearest first (SPEC Flow 2), in the city you're in (Flow 14); A–Z if you say no.
 const CRESCENT = { latitude: 27.788453, longitude: -82.641303 };
 
 test.describe('location allowed', () => {
   test.use({ geolocation: CRESCENT, permissions: ['geolocation'], viewport: { width: 412, height: 900 } });
   test('the list sorts itself and the closest park is highlighted; Clear goes back to A–Z for good', async ({ page }) => {
     await page.goto('/st-pete/parks');
-    await expect(page).toHaveURL(/lat=27\.78845&lng=-82\.64130/);
+    await expect(page).toHaveURL(/\/st-pete\/parks\?(q=&)?lat=27\.788&lng=-82\.641&near=auto$/);
     await expect(page.locator('.result-count')).toContainText('nearest first');
     const first = page.locator('.park-card').first();
     await expect(first).toHaveClass(/is-nearest/);
@@ -20,6 +20,15 @@ test.describe('location allowed', () => {
     await expect(page).toHaveURL(/sort=az$/); // didn't re-sort itself
     await expect(page.locator('.park-card h2').first()).toHaveText('Abercrombie Park');
     await expect(page.locator('.park-card.is-nearest')).toHaveCount(0);
+  });
+
+  test('another city\'s list sorting itself moves to the city you\'re in; "Not now" keeps it', async ({ page, context }) => {
+    await page.goto('/lakeland/parks');
+    await expect(page).toHaveURL(/\/st-pete\/parks\?lat=27\.788&lng=-82\.641$/);
+    await expect(page.locator('.park-card h2').first()).toHaveText('Crescent Lake Park');
+    await context.addCookies([{ name: 'pp_away', value: 'st-pete', domain: new URL(page.url()).hostname, path: '/' }]);
+    await page.goto('/lakeland/parks');
+    await expect(page).toHaveURL(/\/lakeland\/parks\?(q=&)?lat=27\.788&lng=-82\.641&near=auto$/);
   });
 
   test('a search or filter is never re-sorted on its own', async ({ page }) => {
@@ -35,5 +44,5 @@ test('location denied: the full A–Z list, and the site doesn’t ask again', a
   await expect(page).toHaveURL(/\/st-pete\/parks$/);
   await expect(page.locator('.park-card h2').first()).toHaveText('Abercrombie Park');
   await expect(page.locator('#near-me-status')).toHaveText(''); // no scolding on load
-  expect(await page.evaluate(() => localStorage.getItem('pp-near-asked'))).toBe('1');
+  expect(await page.evaluate(() => localStorage.getItem('pp-near-no'))).toBe('1');
 });

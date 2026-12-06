@@ -5,6 +5,7 @@ import { stampedParkIds } from '../domain/visits.js';
 import { palsWhoStamped } from '../domain/pals.js';
 import { parksPage } from '../views/pages/parks.js';
 import { cityPath, parkPath } from '../views/urls.js';
+import { nearestCity, NEAR_CITY_M } from '../domain/city.js';
 import { renderParkPage } from './park-view.js';
 import { urlCity, urlPark, movedParkPath, queryOf } from './city-params.js';
 import { safeNext } from '../lib/auth.js';
@@ -26,6 +27,15 @@ export default async function parkRoutes(app) {
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
     const selected = cleanCategories(req.query.cat);
     const near = parseLatLng(req.query.lat, req.query.lng);
+    // The list sorting itself on load (near=auto) follows you to the city you're in (SPEC Flow 14
+    // "Where you are"), unless you said "Not now" to that city. "Sort by nearest" never moves.
+    if (near && req.query.near === 'auto') {
+      const here = nearestCity(db, near);
+      if (here && here.city.key !== city.key && here.distance_m <= NEAR_CITY_M && req.cookies.pp_away !== here.city.key) {
+        reply.rememberCity(here.city);
+        return reply.redirect(`${cityPath(here.city, '/parks')}?lat=${near.lat}&lng=${near.lng}`);
+      }
+    }
     const stamped = req.user ? stampedParkIds(db, req.user.id) : null;
     const unvisited = Boolean(req.user) && req.query.unvisited === '1';
     const palsOnly = Boolean(req.user) && req.query.pals === '1';

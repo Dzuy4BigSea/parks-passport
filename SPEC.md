@@ -528,6 +528,9 @@ Done when:
       the Gulf Beaches, not St. Pete. Beyond 160 km of every city, the home city opens as before. The
       home city doesn't change. A city's own page (`/st-pete`, a shared link) never moves by itself,
       nor does a link to `/` from one of our own pages (the logo): that's moving around, not opening.
+      The park list does the same: a plain list that sorts itself nearest first on load (St. Pete's
+      list opened in Lakeland) becomes the nearest city's list, unless you said "Not now" to that
+      city's offer; "Sort by nearest" sorts the list you're on.
       The position travels in that page's URL only, rounded to about 100 m, and analytics drop the
       query string.
 - [ ] **Away from home:** signed in, when the home page is opened near another listed city by IP
