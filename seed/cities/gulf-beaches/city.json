@@ -1,0 +1,76 @@
+{
+  "key": "gulf-beaches",
+  "name": "Gulf Beaches",
+  "tagline": "Sunsets on the Gulf",
+  "sort": 14,
+  "listed": true,
+  "time_zone": "America/New_York",
+  "bounds": {
+    "minLat": 27.68,
+    "maxLat": 27.94,
+    "minLng": -82.86,
+    "maxLng": -82.685,
+    "center": {
+      "lat": 27.785,
+      "lng": -82.785
+    }
+  },
+  "copy": {
+    "short": "Gulf Beaches",
+    "place": "Gulf Beaches, Florida",
+    "official": "the Gulf Beach cities and towns",
+    "gary": "From Pass-a-Grille to Belleair Beach, every little beach town keeps its own parks, and I like to end the day at whichever one has the best spot for the sunset.",
+    "description": "Check in at the parks and beach accesses of Florida's Gulf Beaches, from St. Pete Beach and Treasure Island to Indian Rocks Beach, plus Gulfport and South Pasadena. Collect stamps and badges and explore with your Park Pals.",
+    "search_examples": "Upham Beach, Kolb Park, John's Pass…",
+    "made_for": "the Gulf Beaches, from Pass-a-Grille to Belleair Beach"
+  },
+  "accent": "#E4572E",
+  "accent_2": "#0096C7",
+  "areas": [
+    { "slug": "pass-a-grille", "name": "Pass-a-Grille & St. Pete Beach", "lat": 27.703, "lng": -82.734 },
+    { "slug": "blind-pass", "name": "Blind Pass & Sunset Beach", "lat": 27.749, "lng": -82.756 },
+    { "slug": "treasure-island", "name": "Treasure Island & John's Pass", "lat": 27.776, "lng": -82.773 },
+    { "slug": "madeira", "name": "Madeira & Redington Beach", "lat": 27.803, "lng": -82.802 },
+    { "slug": "the-shores", "name": "Redington Shores & Indian Shores", "lat": 27.838, "lng": -82.834 },
+    { "slug": "indian-rocks", "name": "Indian Rocks & Belleair Beach", "lat": 27.91, "lng": -82.845 },
+    { "slug": "gulfport", "name": "Gulfport & South Pasadena", "lat": 27.752, "lng": -82.735 }
+  ],
+  "motifs": [
+    {
+      "slug": "sunset",
+      "name": "Gulf sunsets",
+      "blurb": "The beaches face west across the Gulf, so nearly every park on the islands is a front-row seat for the sunset.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M10 30a14 14 0 0 1 28 0\"/><path d=\"M4 30h40\"/><path d=\"M24 8v5M10 14l3 3M38 14l-3 3M4 22h4M40 22h4\"/><path d=\"M8 36c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2\"/><path d=\"M14 42c4 0 4-2 8-2s4 2 8 2 4-2 6-2\"/></svg>"
+    },
+    {
+      "slug": "pink-palace",
+      "name": "The Pink Palace",
+      "blurb": "The pink Don CeSar hotel has stood on St. Pete Beach since 1928, a landmark for boaters and beachgoers alike.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M6 42h36\"/><path d=\"M10 42V22h28v20\"/><path d=\"M18 22V14h12v8\"/><path d=\"M21 14v-3a3 3 0 0 1 6 0v3\"/><path d=\"M14 28h4M22 28h4M30 28h4M14 34h4M30 34h4\"/><path d=\"M22 42v-7h4v7\"/></svg>"
+    },
+    {
+      "slug": "johns-pass",
+      "name": "John's Pass",
+      "blurb": "A hurricane cut John's Pass between Madeira Beach and Treasure Island in 1848. Its boardwalk and fishing fleet are a Gulf Beaches favorite.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 30h40\"/><path d=\"M8 30v8M16 30v8M24 30v8M32 30v8M40 30v8\"/><path d=\"M4 26h40\"/><path d=\"M12 26l6-12h12l6 12\"/><path d=\"M24 14V8\"/><path d=\"M24 8l6 2-6 2\"/></svg>"
+    },
+    {
+      "slug": "sea-turtles",
+      "name": "Sea turtle nests",
+      "blurb": "From May to October, loggerhead sea turtles nest on these beaches, and volunteers mark every nest at dawn.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><ellipse cx=\"24\" cy=\"26\" rx=\"11\" ry=\"9\"/><path d=\"M24 17v18M15 23h18M16 30h16\"/><path d=\"M24 17c0-3 2-6 4-6s3 2 2 4\"/><path d=\"M14 20l-6-4M34 20l6-4M14 32l-6 4M34 32l6 4\"/></svg>"
+    },
+    {
+      "slug": "pelicans",
+      "name": "Brown pelicans",
+      "blurb": "Brown pelicans patrol the piers and passes, diving headfirst for fish just off the beach.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M8 30c6-1 10-6 16-6 5 0 9 3 12 7\"/><path d=\"M24 24c0-6 3-10 7-10 3 0 4 2 4 4\"/><path d=\"M35 18l9 6-9-1\"/><path d=\"M18 26c2-4 6-6 10-6\"/><path d=\"M4 38c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/></svg>"
+    },
+    {
+      "slug": "gulfport-casino",
+      "name": "The Gulfport Casino",
+      "blurb": "Gulfport’s waterfront Casino Ballroom, built in 1934 on Boca Ciega Bay, still fills up for dances most weeks.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M6 36h36\"/><path d=\"M8 36V22h32v14\"/><path d=\"M6 22l18-10 18 10\"/><path d=\"M14 36v-8h4v8M30 36v-8h4v8\"/><path d=\"M21 36v-6h6v6\"/><path d=\"M4 42c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/></svg>"
+    }
+  ]
+}

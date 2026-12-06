@@ -1,0 +1,9 @@
+[
+  { "slug": "half-of-the-gulf-beaches", "name": "Half the Gulf Beaches", "art": "🐢", "kind": "known",
+    "description": "Stamped 36 different Gulf Beaches parks.", "rule_type": "parks_count", "rule_params": { "n": 36 } },
+  { "slug": "every-gulf-beaches-park", "name": "Every Gulf Beaches Park", "art": "🏆", "kind": "known",
+    "description": "Stamped every park in the Gulf Beaches.", "rule_type": "all_parks", "rule_params": {} },
+  { "slug": "sand-in-my-shoes", "name": "Sand in My Shoes", "art": "🏖️", "kind": "hidden",
+    "hint": "The Gulf is never far away.",
+    "description": "Stamped 5 Gulf Beaches parks on the beach.", "rule_type": "category_count", "rule_params": { "category": "beach", "n": 5 } }
+]

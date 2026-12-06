@@ -56,8 +56,8 @@ export async function censusPoint(address, bounds) {
 
 export const fixed = (n) => (n == null || n === '' ? '' : Number(n).toFixed(6));
 
-/** Writes seed/cities/<key>/parks.csv, sorted by slug. */
-export function writeParksCsv(key, rows) {
+/** Writes seed/cities/<key>/parks.csv, sorted by slug (with any optional columns, e.g. closure). */
+export function writeParksCsv(key, rows, optional = []) {
   const out = path.join(import.meta.dirname, '..', '..', 'seed', 'cities', key, 'parks.csv');
   const seen = new Set();
   for (const r of rows) {
@@ -66,6 +66,6 @@ export function writeParksCsv(key, rows) {
   }
   rows.sort((a, b) => a.slug.localeCompare(b.slug));
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, stringifyCsv(PARK_CSV_COLUMNS, rows.map((r) => ({ phone: '', checkin_radius_m: '', needs_pin: r.lat === '' ? '1' : '0', ...r }))));
+  fs.writeFileSync(out, stringifyCsv([...PARK_CSV_COLUMNS, ...optional], rows.map((r) => ({ phone: '', checkin_radius_m: '', needs_pin: r.lat === '' ? '1' : '0', ...r }))));
   console.log(`Wrote ${rows.length} rows to ${path.relative(process.cwd(), out)}`);
 }
