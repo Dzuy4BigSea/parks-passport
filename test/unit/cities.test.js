@@ -596,6 +596,7 @@ test('Gulf Beaches: each park says which town (or the County) runs it; the pack 
   const c = client(app);
   const manager = async (url) => ((await c.get(url)).body.match(/<p class="park-manager">Managed by ([^<]+)<\/p>/) || [])[1];
   assert.equal(await manager('/gulf-beaches/parks/upham-beach-park'), 'the City of St. Pete Beach');
+  assert.equal(await manager('/gulf-beaches/parks/pass-a-grille-park'), 'the City of St. Pete Beach');
   assert.equal(await manager('/gulf-beaches/parks/thelma-spitzer-park'), 'the Town of Redington Shores');
   assert.equal(await manager('/gulf-beaches/parks/madeira-beach-access'), 'Pinellas County');
   const rows = parseCsv(fs.readFileSync(path.join(CITIES_DIR, 'gulf-beaches', 'parks.csv'), 'utf8'));

@@ -20,7 +20,8 @@ const COUNTY_KEY = 'pinellas';
 // Packs that don't take county parks by map area: the Gulf Beaches pack goes by the County layer's
 // municipality (scripts/seed-gulf-beaches.js brings the County's beach accesses there), and its box
 // also covers unincorporated parks such as War Veterans' Memorial Park.
-const NOT_BY_AREA = new Set([COUNTY_KEY, 'gulf-beaches']);
+// The statewide Florida State Parks pack's box covers the whole county, so it never takes them either.
+const NOT_BY_AREA = new Set([COUNTY_KEY, 'gulf-beaches', 'florida-state-parks']);
 const CITIES_DIR = path.join(import.meta.dirname, '..', 'seed', 'cities');
 const DUPLICATE_M = 250;
 

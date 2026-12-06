@@ -37,14 +37,16 @@ const NAMES = {
   'Nature Park': 'Redington Shores Nature Park', 'Town Park': 'Redington Beach Town Park',
   "Veteran's Park": 'Veterans Park', 'Mclaughlin Park': 'McLaughlin Park',
   'Indian Shores / Tiki Gardens Beach Access': 'Tiki Gardens Beach Access',
+  'Pass A Grille Park': 'Pass-a-Grille Park', 'St Pete Beach Access': 'St. Pete Beach Access',
+  'Park Blvd Boat Ramp Park': 'Park Boulevard Boat Ramp', 'Vina Del Mar Park': 'Vina del Mar Park',
 };
 // Not a park to stamp: a lone tennis court.
 const SKIP = new Set(['Tennis Court']);
 // The County's beach access pages moved from pinellascounty.org to pinellas.gov.
 const COUNTY_PAGES = {
   'Madeira Beach Access': 'madeira-beach-access', 'Redington Shores Beach Access': 'redington-shores-beach-access',
-  'Tiki Gardens Beach Access': 'tiki-gardens-beach-access', 'St Pete Beach Access': 'st-pete-beach-access',
-  'Park Blvd Boat Ramp Park': 'park-boulevard-boat-ramp', 'Indian Rocks Beach Access': 'indian-rocks-beach-access',
+  'Tiki Gardens Beach Access': 'indian-shores-tiki-gardens-beach-access', 'St. Pete Beach Access': 'st-pete-beach-access',
+  'Park Boulevard Boat Ramp': 'park-boulevard-boat-ramp', 'Indian Rocks Beach Access': 'indian-rocks-beach-access',
 };
 // Yes/no amenity fields -> our categories (src/domain/categories.js).
 const AMENITIES = {
@@ -77,7 +79,7 @@ export function rowsFrom(features, others = []) {
     if (dupe) { console.log(`  skip ${name} (${a.MUNICIPALTY}): ${dupe.key || KEY} has ${dupe.name}`); continue; }
     const county = a.DESIGNATION === 'County';
     const cats = new Set(Object.entries(AMENITIES).filter(([k]) => a[k] === 'Yes').map(([, c]) => c));
-    if (/Beach/.test(a.PARK_TYPE || '') || /Beach (Park|Access|Pavilion|Waterfront)/.test(name)) cats.add('beach'); // Gulfport's beach is its waterfront complex
+    if (/Beach/.test(a.PARK_TYPE || '') || /Beach (Park|Access|Pavilion|Waterfront)\b/.test(name)) cats.add('beach'); // Gulfport's beach is its waterfront complex
     if (a.PARK_TYPE === 'Boat Ramp Park') cats.add('water-access');
     if (a.PARK_TYPE === 'Nature Park' || /Habitat|Preserve/.test(name)) cats.add('history-nature');
     const street = decode(a.FULLADDR || '');

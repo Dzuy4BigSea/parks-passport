@@ -33,7 +33,7 @@
     { "slug": "madeira", "name": "Madeira & Redington Beach", "lat": 27.803, "lng": -82.802 },
     { "slug": "the-shores", "name": "Redington Shores & Indian Shores", "lat": 27.838, "lng": -82.834 },
     { "slug": "indian-rocks", "name": "Indian Rocks & Belleair Beach", "lat": 27.91, "lng": -82.845 },
-    { "slug": "gulfport", "name": "Gulfport & South Pasadena", "lat": 27.75, "lng": -82.722 }
+    { "slug": "gulfport", "name": "Gulfport & South Pasadena", "lat": 27.752, "lng": -82.735 }
   ],
   "motifs": [
     {
