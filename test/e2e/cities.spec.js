@@ -187,4 +187,11 @@ test.describe('location not allowed', () => {
     await page.waitForLoadState('networkidle');
     await expect(page).toHaveURL(/\?city=lakeland$/);
   });
+
+  test('being asked before (by the park list) doesn\'t stop it trying; only a no does', async ({ page }) => {
+    await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('pp-near-asked', '1'); sessionStorage.setItem('seeded', '1'); } });
+    await page.goto('/');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('pp-near-no'))).toBe('1'); // it asked; the answer was no
+    await expect(page).toHaveURL(/\/$/);
+  });
 });
