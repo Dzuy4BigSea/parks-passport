@@ -1,0 +1,9 @@
+[
+  { "slug": "half-of-lakeland", "name": "Half of Lakeland", "art": "🦢", "kind": "known",
+    "description": "Stamped 31 different Lakeland parks.", "rule_type": "parks_count", "rule_params": { "n": 31 } },
+  { "slug": "every-lakeland-park", "name": "Every Lakeland Park", "art": "🏆", "kind": "known",
+    "description": "Stamped every park in Lakeland.", "rule_type": "all_parks", "rule_params": {} },
+  { "slug": "lake-hopper", "name": "Lake Hopper", "art": "🛶", "kind": "hidden",
+    "hint": "Lakeland has 38 named lakes.",
+    "description": "Stamped 10 Lakeland parks on a lake.", "rule_type": "category_count", "rule_params": { "category": "lake", "n": 10 } }
+]

@@ -35,7 +35,7 @@ async function member(app, email = 'sam@example.com') {
 
 test('city packs: every pack is valid, keys are free, parks are inside the city, motifs pass the sanitizer', () => {
   const keys = cityPackKeys();
-  assert.ok(['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe'].every((k) => keys.includes(k)));
+  assert.ok(['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland'].every((k) => keys.includes(k)));
   for (const key of keys) {
     const pack = JSON.parse(fs.readFileSync(path.join(CITIES_DIR, key, 'city.json'), 'utf8'));
     assert.equal(pack.key, key);
@@ -61,9 +61,9 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
   assert.equal(count('SELECT COUNT(*) FROM parks WHERE city_id = ?', wm.id), 25);
   assert.equal(count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, 'st-pete').id), 111); // 102 city parks + 7 Pinellas County parks + 2 state parks inside St. Pete
   assert.deepEqual(listCities(db).map((c) => c.key), // by sort
-    ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe']);
+    ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland']);
   const parksIn = (key) => count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, key).id);
-  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8]); // Asheville: 68 + 9 Buncombe County parks
+  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8, 62]); // Asheville: 68 + 9 Buncombe County parks
   // A county pack's center sits by its own parks, so it never takes a city's nearest-city suggestion.
   assert.equal(nearestCity(db, { lat: 35.625, lng: -82.553 }).city.key, 'asheville'); // North Asheville
   assert.equal(nearestCity(db, { lat: 35.74, lng: -82.56 }).city.key, 'buncombe'); // North Buncombe
@@ -522,11 +522,13 @@ test('closed and partly closed parks are tagged on their cards and explained on 
   assert.doesNotMatch((await c.get('/asheville/parks/aston-park')).body, /closure-note/);
 
   // Asheville's parks were imported before the columns existed: the migration marks the same six.
-  const before = db.prepare("SELECT slug, closure, closure_note FROM parks WHERE closure IS NOT NULL ORDER BY slug").all();
+  const ashClosures = () => db.prepare("SELECT slug, closure, closure_note FROM parks WHERE closure IS NOT NULL AND city_id = (SELECT id FROM city_themes WHERE key = 'asheville') ORDER BY slug").all();
+  const before = ashClosures();
+  assert.equal(before.length, 6);
   db.prepare('UPDATE parks SET closure = NULL, closure_note = NULL').run();
   const sql = fs.readFileSync(path.join(import.meta.dirname, '../../src/db/migrations/036_park_closure.sql'), 'utf8');
   db.exec(sql.split('\n').filter((l) => !/^ALTER TABLE/.test(l)).join('\n'));
-  assert.deepEqual(db.prepare("SELECT slug, closure, closure_note FROM parks WHERE closure IS NOT NULL ORDER BY slug").all(), before);
+  assert.deepEqual(ashClosures(), before);
 
   // A CSV with the columns sets and clears them; one without them leaves them alone.
   const ash = db.prepare("SELECT id FROM city_themes WHERE key = 'asheville'").pluck().get();
@@ -573,4 +575,16 @@ test('the admin city bar and home page list cities under state headings', async 
   assert.match(bar, /<optgroup label="California"><option value="westminster">Westminster<\/option><\/optgroup>/);
   assert.match(bar, /<optgroup label="Florida"><option value="clearwater">Clearwater<\/option><option value="florida-state-parks">Florida State Parks<\/option>/);
   assert.match(bar, /<option value="st-pete" selected>St\. Petersburg<\/option>/);
+});
+
+test('Lakeland: the City\'s "Closure Updates" become closure notes; "Open" and "Contact …" leave a park open', async () => {
+  const { closureFrom } = await import('../../scripts/seed-lakeland.js');
+  assert.deepEqual(closureFrom('⚠️Playgrounds closed for refurbishment⚠️'), { closure: 'partial', closure_note: 'Playgrounds closed for refurbishment.' });
+  assert.deepEqual(closureFrom('Park closed until further notice'), { closure: 'closed', closure_note: 'Park closed until further notice.' });
+  for (const open of ['Open', 'Open Regular Schedule (closed on weekends)', 'Contact PAL for Info.', null, '']) {
+    assert.deepEqual(closureFrom(open), { closure: '', closure_note: '' }, String(open));
+  }
+  const { db } = citiesApp();
+  assert.deepEqual(db.prepare("SELECT p.closure, p.closure_note FROM parks p JOIN city_themes c ON c.id = p.city_id WHERE c.key = 'lakeland' AND p.closure IS NOT NULL").all(),
+    [{ closure: 'partial', closure_note: 'Playgrounds closed for refurbishment.' }]);
 });

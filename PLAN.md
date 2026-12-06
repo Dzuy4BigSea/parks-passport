@@ -625,3 +625,15 @@ declines quiet), the Admin › Groups pages at 375 px with axe in the groups e2e
 
 Checks: `test/unit/pals.test.js` (ranking, private pals unranked and without counts, the menu),
 `test/e2e/pals.spec.js` (the menu at 375 px inside the screen, axe clean); full e2e suite.
+
+### M50 — Lakeland, FL city pack (Flow 14)
+- `seed/cities/lakeland/` (62 places from the City's Parks Finder ArcGIS layer: urban, scenic,
+  neighborhood and community parks, lake shores, dog parks and sports complexes; libraries,
+  cemeteries, the golf course, pools, rental buildings, Joker Marchant Stadium and English Creek Park
+  (not built yet) left out), `public/og/lakeland.jpg`, `scripts/seed-lakeland.js`.
+- The layer's "Closure Updates" become closure notes (M45): Barnett Family Park ships partly closed
+  (playgrounds being refurbished). Its north edge (28.14°) leaves the Van Fleet State Trail in the
+  Florida State Parks pack.
+
+Checks: `test/unit/cities.test.js` (pack valid, inside its bounds, imports with no rejected rows,
+city order and count, closures), and Lakeland's pages at 375 px with axe (`test/e2e/cities.spec.js`).

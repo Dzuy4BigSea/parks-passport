@@ -1,0 +1,75 @@
+{
+  "key": "lakeland",
+  "name": "Lakeland",
+  "tagline": "City of Swans",
+  "sort": 13,
+  "listed": true,
+  "time_zone": "America/New_York",
+  "bounds": {
+    "minLat": 27.9,
+    "maxLat": 28.14,
+    "minLng": -82.06,
+    "maxLng": -81.84,
+    "center": {
+      "lat": 28.0395,
+      "lng": -81.9498
+    }
+  },
+  "copy": {
+    "short": "Lakeland",
+    "place": "Lakeland, Florida",
+    "official": "the City of Lakeland",
+    "gary": "I've been circling Lakeland's lakes for years and the swans on Lake Morton still stop me every time, right before a stroll along the Lake Mirror Promenade.",
+    "description": "Check in at every Lakeland, Florida park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
+    "search_examples": "Lake Morton, Munn Park, Se7en Wetlands…",
+    "made_for": "Lakeland, the City of Swans"
+  },
+  "accent": "#005DAA",
+  "accent_2": "#E08A00",
+  "areas": [
+    { "slug": "downtown", "name": "Downtown & Lake Mirror", "lat": 28.044, "lng": -81.954 },
+    { "slug": "lake-morton", "name": "Lake Morton & Lake Hunter", "lat": 28.032, "lng": -81.958 },
+    { "slug": "north", "name": "North Lakeland & Lake Parker", "lat": 28.072, "lng": -81.955 },
+    { "slug": "west", "name": "West Lakeland", "lat": 28.045, "lng": -81.981 },
+    { "slug": "east", "name": "Lake Bonny & East Lakeland", "lat": 28.045, "lng": -81.931 },
+    { "slug": "south", "name": "South Lakeland & Lake Hollingsworth", "lat": 28.008, "lng": -81.943 }
+  ],
+  "motifs": [
+    {
+      "slug": "swans",
+      "name": "The swans of Lake Morton",
+      "blurb": "When Lakeland’s swans disappeared in the 1950s, Queen Elizabeth II sent a pair of mute swans in 1957. Their descendants still glide on Lake Morton.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M10 32c0-6 5-9 11-9h7c4 0 8 3 8 7 0 4-4 6-9 6H16c-3 0-6-2-6-4z\"/><path d=\"M30 24c2-4 2-10-1-13-2-2-5-1-6 1\"/><path d=\"M23 12l-3 2\"/><path d=\"M16 27c4 0 8 1 11 4\"/><path d=\"M4 40c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/></svg>"
+    },
+    {
+      "slug": "lake-mirror",
+      "name": "Lake Mirror Promenade",
+      "blurb": "Lake Mirror’s classical promenade, with its balustrade and loggia, opened in 1928 and was designed by landscape architect Charles Wellford Leavitt.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 26h40\"/><path d=\"M4 22h40\"/><path d=\"M8 26v6M14 26v6M20 26v6M26 26v6M32 26v6M38 26v6\"/><path d=\"M4 32h40\"/><path d=\"M4 38c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/><path d=\"M18 22v-8a6 6 0 0 1 12 0v8\"/></svg>"
+    },
+    {
+      "slug": "frank-lloyd-wright",
+      "name": "Child of the Sun",
+      "blurb": "Florida Southern College, beside Lake Hollingsworth, has the largest single-site collection of Frank Lloyd Wright buildings in the world.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M6 40h36\"/><path d=\"M10 40V28h28v12\"/><path d=\"M6 28h36\"/><path d=\"M14 28l4-8h12l4 8\"/><path d=\"M24 20V10\"/><path d=\"M20 10h8\"/><path d=\"M16 34h4M28 34h4\"/></svg>"
+    },
+    {
+      "slug": "spring-training",
+      "name": "Spring training",
+      "blurb": "Every spring since 1934 (bar a few war years), the Detroit Tigers have trained in Lakeland, the longest such run in baseball.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"14\"/><path d=\"M14 14c4 4 4 16 0 20\"/><path d=\"M34 14c-4 4-4 16 0 20\"/><path d=\"M15 18l2-1M15 24h2M15 30l2 1M33 18l-2-1M33 24h-2M33 30l-2 1\"/></svg>"
+    },
+    {
+      "slug": "citrus",
+      "name": "Citrus country",
+      "blurb": "Lakeland grew up in Polk County’s orange groves, the heart of Florida’s citrus country.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"28\" r=\"12\"/><path d=\"M24 16v-4\"/><path d=\"M24 13c3-5 9-6 12-4-2 4-8 5-12 4z\"/><path d=\"M19 26a5 5 0 0 1 5-5\"/></svg>"
+    },
+    {
+      "slug": "lakes",
+      "name": "38 lakes",
+      "blurb": "Lakeland has 38 named lakes, and many of its parks are simply the shore around one.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><ellipse cx=\"17\" cy=\"20\" rx=\"10\" ry=\"6\"/><ellipse cx=\"33\" cy=\"32\" rx=\"9\" ry=\"5\"/><path d=\"M12 20c2 1 4 1 6 0M29 32c2 1 4 1 6 0\"/><path d=\"M36 10v6M33 13h6\"/></svg>"
+    }
+  ]
+}
