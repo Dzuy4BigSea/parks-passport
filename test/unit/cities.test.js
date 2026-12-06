@@ -63,7 +63,7 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
   assert.deepEqual(listCities(db).map((c) => c.key), // by sort
     ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches']);
   const parksIn = (key) => count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, key).id);
-  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8, 62, 71]); // Asheville: 68 + 9 Buncombe County parks
+  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8, 63, 71]); // Asheville: 68 + 9 Buncombe County parks; Lakeland: 62 + Bonnet Springs
   // The nearest city is the city of the nearest park (SPEC Flow 14 "Where you are").
   assert.equal(nearestCity(db, { lat: 35.625, lng: -82.553 }).city.key, 'asheville'); // North Asheville
   assert.equal(nearestCity(db, { lat: 35.74, lng: -82.56 }).city.key, 'buncombe'); // North Buncombe
