@@ -514,13 +514,21 @@ Done when:
       the footer's "Made for …" and "Not affiliated with …") follow it. For visitors, the footer and
       the landing page list every listed city; members don't get the footer list.
 - [ ] **Home city:** each member has one, set to the city they signed up in (existing members:
-      the city they stamped most in). Opening the site (`/`) signed in goes to the home city; from
-      there they stay in whatever city they browse until they open the site again (the logo keeps
+      the city they stamped most in). Opening the site (`/`) signed in goes to the home city,
+      unless where they are says otherwise (see "Where you are"); from there they stay in whatever city they browse until they open the site again (the logo keeps
       them in the city they're browsing). Signing in on a new device opens the home city. Only a
       listed city can be a home city. Account › Home city changes it and links to the other cities
       for a look.
-- [ ] **Away from home:** signed in, when the home page is opened near another listed city (the
-      IP, or "Use my location") within 160 km, it says "You're near Westminster. Explore its parks
+- [ ] **Where you are:** opening the site (`/`), the device's location wins over the home city and
+      the last city browsed: the page asks the browser where it is (silently if location is already
+      allowed for the site, otherwise the browser asks once per device; saying no keeps things as
+      they were and isn't asked again) and opens the listed city nearest you within 160 km, with
+      "Closest new parks" measured from where you are, nearest first. "Nearest city" means the city
+      of the nearest park (a city with no parks yet goes by its center), so Indian Rocks Beach opens
+      the Gulf Beaches, not St. Pete. Beyond 160 km of every city, the home city opens as before. The
+      home city doesn't change. A city's own page (`/st-pete`, a shared link) never moves by itself.
+- [ ] **Away from home:** signed in, when the home page is opened near another listed city by IP
+      only (no device location) within 160 km, it says "You're near Westminster. Explore its parks
       while you're here?" with a link and "Not now", which hides it for that city for a day. The home
       city doesn't change. The coordinates are never stored: request logs keep the path only.
 - [ ] **Nearest-city suggestion:** on `/`, before a visitor has picked a city, the home page
@@ -530,7 +538,8 @@ Done when:
       it out, stores or logs it (the server's ordinary request log is unchanged). Private
       addresses have no location. Without the file, there is no suggestion.
 - [ ] **City links near another city:** when anyone opens a city's page by its link (a shared
-      `/st-pete/...` link opened in Asheville) and their IP puts them within 160 km of a different
+      `/st-pete/...` link opened in Asheville) and their IP (or the device location the page was
+      given, as on the park list) puts them within 160 km of a different
       listed city, every page shows "Looks like you're near Asheville" with a link to that city and
       "Not now", which hides it for a day (signed in or out) and returns to the same page.
 - [ ] **Invites near another city:** a Park Pal invite link carries the inviter's city

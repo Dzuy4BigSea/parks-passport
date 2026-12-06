@@ -655,3 +655,18 @@ city order and count, closures), and Lakeland's pages at 375 px with axe (`test/
 
 Checks: `test/unit/cities.test.js` (pack valid, inside its bounds, imports with no rejected rows,
 counts, who runs each park, none in St. Pete), and the Gulf Beaches pages at 375 px with axe.
+
+### M52 — Open in the city nearest you (Flow 14 "Where you are")
+- Opening `/` asks for the device location (silently when already allowed; otherwise once per
+  device, shared with the park list's `pp-near-asked`) and reloads with `?lat&lng`. The server opens
+  the nearest listed city within 160 km, remembers it as the browsing city, and measures "Closest new
+  parks" from there. The home city is the fallback and never changes. `public/js/home.js` now loads
+  for visitors too; it does nothing off `/`.
+- `nearestCity` goes by the nearest park, not pack centers (a city with no parks by its center):
+  Indian Rocks Beach, Belleair Beach and Gulfport now find the Gulf Beaches (fixes M51's known gap).
+- A city URL with `?lat&lng` (the park list's "near me") shows the "Looks like you're near" banner
+  but never redirects.
+
+Checks: `test/unit/cities.test.js` (a St. Pete member in Lakeland opens Lakeland; far away opens
+home; nearest-park matching; a city page with a position shows the banner, doesn't move), and
+`test/e2e` home with granted geolocation lands in the nearest city.

@@ -154,3 +154,19 @@ test('profile photo upload and pal faces: axe clean at 375 px', async ({ page, b
   await expect(page.locator('.pals-here')).toContainText('Ben Pal stamped this.');
   await expectNoAxeViolations(page);
 });
+
+test.describe('in Lakeland (SPEC Flow 14 "Where you are")', () => {
+  test.use({ geolocation: { latitude: 28.042, longitude: -81.955, accuracy: 30 }, permissions: ['geolocation'] });
+
+  test('a St. Pete member opening the site lands in Lakeland, nearest park first; a St. Pete link stays put', async ({ page }) => {
+    await signUp(page); // signed up in St. Pete: home
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/\?lat=28\.04200&lng=-81\.95500$/);
+    await expect(page.locator('a[href="/lakeland/parks"]').first()).toBeVisible();
+    await expect(page.locator('a[href="/st-pete/parks"]')).toHaveCount(0);
+    await expectNoAxeViolations(page);
+    // A city's own page never moves by itself.
+    await page.goto('/st-pete');
+    await expect(page).toHaveURL(/\/st-pete$/);
+  });
+});

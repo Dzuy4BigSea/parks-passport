@@ -64,11 +64,15 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
     ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches']);
   const parksIn = (key) => count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, key).id);
   assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8, 62, 71]); // Asheville: 68 + 9 Buncombe County parks
-  // A county pack's center sits by its own parks, so it never takes a city's nearest-city suggestion.
+  // The nearest city is the city of the nearest park (SPEC Flow 14 "Where you are").
   assert.equal(nearestCity(db, { lat: 35.625, lng: -82.553 }).city.key, 'asheville'); // North Asheville
   assert.equal(nearestCity(db, { lat: 35.74, lng: -82.56 }).city.key, 'buncombe'); // North Buncombe
   assert.equal(nearestCity(db, { lat: 27.736, lng: -82.751 }).city.key, 'gulf-beaches'); // Upham Beach
   assert.equal(nearestCity(db, { lat: 27.771, lng: -82.638 }).city.key, 'st-pete'); // downtown St. Pete
+  assert.equal(nearestCity(db, { lat: 27.895, lng: -82.849 }).city.key, 'gulf-beaches'); // Indian Rocks Beach
+  assert.equal(nearestCity(db, { lat: 27.748, lng: -82.705 }).city.key, 'gulf-beaches'); // Gulfport
+  assert.equal(nearestCity(db, { lat: 28.042, lng: -81.955 }).city.key, 'lakeland'); // downtown Lakeland
+  assert.equal(nearestCity(db, null), null);
   assert.equal(cityByKey(db, 'indianapolis').time_zone, 'America/Indianapolis');
   db.prepare("UPDATE city_themes SET tagline = 'Edited', copy = '{}' WHERE key = 'westminster'").run();
   const again = seedCities(db);
@@ -403,10 +407,36 @@ test('home city: set where you join, opening the site goes there, changeable in 
   assert.match(nudged.body, /href="\/st-pete\/parks"/);
   await wes.post('/city/away/dismiss', { city: 'westminster' });
   assert.doesNotMatch((await open(wes, '203.0.113.7')).body, /near Westminster/);
-  // "Use my location" near Westminster nudges too; at home, no nudge.
+  // The device's location near Westminster opens Westminster (home St. Pete): where you are wins.
   const sam = await member(app, 'sam2@example.com');
-  assert.match((await open(sam, '127.0.0.1', '/?lat=33.75&lng=-117.99')).body, /near Westminster/);
+  const there = await open(sam, '127.0.0.1', '/?lat=33.75&lng=-117.99');
+  assert.match(there.body, /href="\/westminster\/parks"/);
+  assert.doesNotMatch(there.body, /near Westminster/);
   assert.doesNotMatch((await open(sam)).body, /near Westminster/);
+});
+
+test('where you are wins on "/": a St. Pete member in Lakeland opens Lakeland; city pages never move', async () => {
+  const { app, db } = citiesApp();
+  const sam = await member(app, 'lake@example.com');
+  const home = () => db.prepare("SELECT c.key FROM users u JOIN city_themes c ON c.id = u.home_city_id WHERE u.email = 'lake@example.com'").pluck().get();
+  assert.equal(home(), 'st-pete');
+  // In Lakeland: Lakeland opens, with its nearest parks first, and is remembered for /parks.
+  const lakeland = await sam.get('/?lat=28.04200&lng=-81.95500');
+  assert.equal(lakeland.statusCode, 200);
+  assert.match(lakeland.body, /href="\/lakeland\/parks"/);
+  assert.equal((await sam.get('/parks')).headers.location, '/lakeland/parks');
+  assert.equal(home(), 'st-pete'); // the home city doesn't change
+  // Far from every city (the middle of the Atlantic): home, as before.
+  assert.match((await sam.get('/?lat=30&lng=-50')).body, /href="\/st-pete\/parks"/);
+  // Indian Rocks Beach: the Gulf Beaches (the city of the nearest park), signed out too.
+  assert.match((await client(app).get('/?lat=27.895&lng=-82.849')).body, /href="\/gulf-beaches\/parks"/);
+  // A city's own page with a position: the offer, never a move.
+  const list = await sam.get('/st-pete/parks?lat=28.042&lng=-81.955');
+  assert.equal(list.statusCode, 200);
+  assert.match(list.body, /Looks like you're near Lakeland\./);
+  assert.match((await sam.get('/st-pete/parks?lat=27.771&lng=-82.638')).body, /^(?![\s\S]*Looks like you're near)/);
+  // Bad coordinates are ignored.
+  assert.match((await sam.get('/?lat=abc&lng=-81.9')).body, /href="\/st-pete\/parks"/);
 });
 
 test('migration 028 backfills home city from where members stamped most', () => {
