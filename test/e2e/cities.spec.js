@@ -50,7 +50,7 @@ test('Tampa: the landing page, 135 parks and a park page are axe clean with no s
   await expect(page.locator('.result-count')).toHaveText('135 parks');
 });
 
-test('Lakeland: the landing page, 62 parks and a park page are axe clean at 375 px; a closure from the City\'s data shows', async ({ page }) => {
+test('Lakeland: the landing page, 63 parks and a park page are axe clean at 375 px; a closure from the City\'s data shows', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   for (const [url, heading] of [['/lakeland', 'Your passport to Lakeland parks'], ['/lakeland/parks', 'Lakeland parks'],
     ['/lakeland/parks/barnett-family-park', 'Barnett Family Park']]) {
@@ -61,7 +61,7 @@ test('Lakeland: the landing page, 62 parks and a park page are axe clean at 375 
   }
   await expect(page.locator('.closure-note')).toContainText('Playgrounds closed for refurbishment.');
   await page.goto('/lakeland/parks');
-  await expect(page.locator('.result-count')).toHaveText('62 parks');
+  await expect(page.locator('.result-count')).toHaveText('63 parks');
 });
 
 test('Gulf Beaches: the landing page, 71 parks and a park page are axe clean at 375 px; each park names its town', async ({ page }) => {

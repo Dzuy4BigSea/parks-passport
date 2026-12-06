@@ -670,3 +670,13 @@ counts, who runs each park, none in St. Pete), and the Gulf Beaches pages at 375
 Checks: `test/unit/cities.test.js` (a St. Pete member in Lakeland opens Lakeland; far away opens
 home; nearest-park matching; a city page with a position shows the banner, doesn't move), and
 `test/e2e` home with granted geolocation lands in the nearest city.
+
+### M53 — Bonnet Springs Park in Lakeland (Flow 14)
+- `seed/cities/lakeland/other-parks.csv`: parks in Lakeland the City doesn't run, so its Parks Finder
+  layer leaves them out. Bonnet Springs Park (a nonprofit park on Lake Bonnet), from OpenStreetMap:
+  the pin at the park's center and a 650 m check-in radius for its ~1.2 km by 0.8 km grounds; lake,
+  trails and nature; "Managed by a local nonprofit" (not the City, the pack default). Address, phone and link are blank until checked against the
+  park's own site (editable in Admin › Parks). An extra pack file, so it reaches production once.
+
+Checks: `test/unit/cities.test.js` (Lakeland has 63 parks, the pack imports with no rejected rows)
+and the Lakeland list at 375 px with axe.
