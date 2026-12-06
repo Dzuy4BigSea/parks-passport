@@ -629,7 +629,8 @@ Checks: `test/unit/pals.test.js` (ranking, private pals unranked and without cou
 ### M50 — Lakeland, FL city pack (Flow 14)
 - `seed/cities/lakeland/` (62 places from the City's Parks Finder ArcGIS layer: urban, scenic,
   neighborhood and community parks, lake shores, dog parks and sports complexes; libraries,
-  cemeteries, the golf course, pools, rental buildings, Joker Marchant Stadium and English Creek Park
+  cemeteries, the golf course, pools, rental buildings, Joker Marchant Stadium, the PAL Recreation
+  Complex, Lake Crago's outdoor recreation complex (inside Lake Crago Park) and English Creek Park
   (not built yet) left out), `public/og/lakeland.jpg`, `scripts/seed-lakeland.js`.
 - The layer's "Closure Updates" become closure notes (M45): Barnett Family Park ships partly closed
   (playgrounds being refurbished). Its north edge (28.14°) leaves the Van Fleet State Trail in the

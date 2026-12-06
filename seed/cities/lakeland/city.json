@@ -28,7 +28,7 @@
   "accent_2": "#E08A00",
   "areas": [
     { "slug": "downtown", "name": "Downtown & Lake Mirror", "lat": 28.044, "lng": -81.954 },
-    { "slug": "lake-morton", "name": "Lake Morton & Lake Hunter", "lat": 28.032, "lng": -81.958 },
+    { "slug": "lake-morton", "name": "Lake Morton & Lake Hunter", "lat": 28.029, "lng": -81.957 },
     { "slug": "north", "name": "North Lakeland & Lake Parker", "lat": 28.072, "lng": -81.955 },
     { "slug": "west", "name": "West Lakeland", "lat": 28.045, "lng": -81.981 },
     { "slug": "east", "name": "Lake Bonny & East Lakeland", "lat": 28.045, "lng": -81.931 },

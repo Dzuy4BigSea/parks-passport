@@ -3,7 +3,8 @@
 //   node scripts/seed-lakeland.js
 // Every place has a pin, address, phone and yes/no amenities. Parks, lake shores, dog parks and
 // sports complexes are kept; libraries, cemeteries, the golf course, pools, rental buildings, the
-// stadium and parks not built yet are left out (as in the other packs: places to stamp are parks).
+// stadium, the PAL complex (run by the Police Athletic League), Lake Crago's outdoor recreation
+// complex (inside Lake Crago Park) and parks not built yet are left out (as in the other packs: places to stamp are parks).
 // The layer's "Closure Updates" become a park's closure note (anything but "Open"). Never run in
 // production.
 import { pathToFileURL } from 'node:url';
@@ -15,13 +16,14 @@ const KEEP = new Set(['Urban Park', 'Scenic Park', 'Neighborhood Park', 'Communi
 // Kept types that aren't parks to stamp: pools, and the rentals listing at Lake Mirror Community Park.
 const SKIP = /\bPool\b|^Lake Mirror Complex$/;
 // Typos in the data's addresses.
+const NAMES = { "Veteran's Memorial Park": 'Veterans Memorial Park' };
 const STREETS = [[/Eddgewood/g, 'Edgewood'], [/Fanklin/g, 'Franklin'], [/Hollinsworth/g, 'Hollingsworth']];
-// Yes/no amenity fields -> our categories (src/domain/categories.js).
+// Yes/no amenity fields (DOGPARK means "dogs welcome", not a dog park, so it isn't one) -> our categories (src/domain/categories.js).
 const AMENITIES = {
   PLAYGROUND: 'playground', PICNIC: 'picnic-shelter', HIKING: 'trails', WALKING_JO: 'trails', RESTROOM: 'restrooms',
   TENNIS: 'tennis', PICKLEBALL: 'pickleball', BASKETBALL: 'basketball', SOFTBALL: 'ball-fields', BASEBALL: 'ball-fields',
   SOCCER: 'ball-fields', FOOTBALL: 'ball-fields', SKATEPARK: 'skatepark', SHUFFLEBOA: 'shuffleboard', SWIMMING: 'pool',
-  DOGPARK: 'dog-park', BOATING: 'water-access', HISTORICMA: 'history-nature', BOTANICALG: 'history-nature', PUBLICART: 'history-nature',
+  BOATING: 'water-access', HISTORICMA: 'history-nature', BOTANICALG: 'history-nature', PUBLICART: 'history-nature',
 };
 
 const phone = (p) => {
@@ -46,12 +48,12 @@ export function rowsFrom(features) {
   const rows = [];
   for (const f of features) {
     const a = f.attributes;
-    const name = decode(a.NAME || '');
+    const name = NAMES[decode(a.NAME || '')] || decode(a.NAME || '');
     if (!KEEP.has(a.TYPE_FACIL) || SKIP.test(name) || !f.geometry) continue;
     const cats = new Set(Object.entries(AMENITIES).filter(([k]) => a[k] === 'Yes').map(([, c]) => c));
     if (a.TYPE_FACIL === 'Dog Park') cats.add('dog-park');
     if (a.TYPE_FACIL === 'Scenic Park') cats.add('scenic-view');
-    if (/\bLake\b|Shore$/.test(name) || a.TYPE_FACIL === 'Scenic Park') cats.add('lake');
+    if (/\bLake\b|Shore$/.test(name) || a.FISHING === 'Yes' || a.BOATING === 'Yes') cats.add('lake');
     if (/Recreation Complex|Community Center/.test(name)) cats.add('recreation-center');
     let street = decode(a.FULLADDR || '');
     for (const [re, fix] of STREETS) street = street.replace(re, fix);
