@@ -150,8 +150,7 @@ export function getTheme(db, key = null) {
   return (key && cityByKey(db, key)) || defaultCity(db);
 }
 
-/** The city nearest a point (by its center), among listed cities; null without a point or cities. */
-// Within this distance of a city's center, we offer (or, for invitees, pick) that city.
+// Within this distance of a city (its nearest park), we open, offer or (for invitees) pick that city.
 export const NEAR_CITY_M = 160_000;
 
 /** The listed city nearest a point when it's within NEAR_CITY_M and isn't `except`, else null. */
@@ -160,14 +159,39 @@ export function nearbyOtherCity(db, point, except) {
   return near && near.city.key !== except?.key && near.distance_m <= NEAR_CITY_M ? near.city : null;
 }
 
+/**
+ * The listed city nearest a point: the city of the closest active park (so a long, thin pack like the
+ * Gulf Beaches wins along its whole length), with distance_m to that park. A city without pinned
+ * parks counts by its center. Null without a point or cities.
+ */
 export function nearestCity(db, point) {
   if (!point) return null;
+  const cities = listCities(db).filter((c) => c.listed);
+  const byId = new Map(cities.map((c) => [c.id, c]));
   let best = null;
   let bestD = Infinity;
-  for (const c of listCities(db)) {
-    if (!c.listed || !c.center) continue;
+  // Parks within about 1.5° (~165 km, past NEAR_CITY_M) of the point; the box keeps the scan small.
+  const parks = db.prepare(`SELECT city_id, lat, lng FROM parks WHERE active = 1 AND lat BETWEEN ? AND ?
+    AND lng BETWEEN ? AND ?`).all(point.lat - 1.5, point.lat + 1.5, point.lng - 1.5, point.lng + 1.5);
+  for (const p of parks) {
+    const c = byId.get(p.city_id);
+    if (!c) continue;
+    const d = distanceMeters(point, p);
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  const withParks = new Set(db.prepare('SELECT DISTINCT city_id FROM parks WHERE active = 1 AND lat IS NOT NULL').pluck().all());
+  for (const c of cities) {
+    if (!c.center || withParks.has(c.id)) continue;
     const d = distanceMeters(point, c.center);
     if (d < bestD) { bestD = d; best = c; }
+  }
+  // Nothing within the box: the nearest city center, however far.
+  if (!best) {
+    for (const c of cities) {
+      if (!c.center) continue;
+      const d = distanceMeters(point, c.center);
+      if (d < bestD) { bestD = d; best = c; }
+    }
   }
   return best ? { city: best, distance_m: bestD } : null;
 }

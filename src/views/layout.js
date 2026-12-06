@@ -48,7 +48,7 @@ window.__ppEvents.forEach(function (e) { dataLayer.push(e); });
 ${gtm ? raw("dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});") : ''}
 </script>
 ${gtm ? html`<script async src="${a.gtmScriptOrigin}/gtm.js?id=${a.gtmId}"></script>` : ''}
-${umami ? html`<script defer src="${a.umamiScriptUrl}" data-website-id="${a.umamiWebsiteId}" data-host-url="${a.umamiHostUrl}"></script>` : ''}
+${umami ? html`<script defer src="${a.umamiScriptUrl}" data-website-id="${a.umamiWebsiteId}" data-host-url="${a.umamiHostUrl}" data-exclude-search="true"></script>` : ''}
 <script type="module" src="${asset('/js/analytics.js')}"></script>
 ${gtm ? html`<script type="module" src="${asset('/js/consent.js')}"></script>` : ''}`;
 }

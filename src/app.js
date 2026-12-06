@@ -168,8 +168,10 @@ export function buildApp({
     // A city link opened near another city ("/st-pete" shared with a friend in Asheville): offer
     // the nearer city on every page, unless they said "Not now" today. The home page ("/") has its own.
     let citySwitch = null;
-    if (req.cityFromUrl && req.method === 'GET' && this.statusCode < 400 && app.geoip && !view.noCitySwitch) {
-      const near = nearestCity(db, app.geoip.lookup(req.ip));
+    // The device's position when the page has it (a list sorted by nearest), else the IP.
+    const point = req.cityFromUrl && req.method === 'GET' ? parseLatLng(req.query.lat, req.query.lng) || app.geoip?.lookup(req.ip) : null;
+    if (point && this.statusCode < 400 && !view.noCitySwitch) {
+      const near = nearestCity(db, point);
       if (near && near.city.key !== req.city.key && near.distance_m <= SUGGEST_WITHIN_M && req.cookies[AWAY_COOKIE] !== near.city.key) {
         citySwitch = near.city;
       }
@@ -228,15 +230,23 @@ export function buildApp({
   // Signed in, opening the site ("/") goes to the member's home city (and from there they stay in
   // whatever city they browse) and, when they're near another city
   // (their IP, or "Use my location"), offers it while they're there, unless they said "Not now" today.
+  // Opening the site with the device's position (?lat&lng, sent by public/js/home.js) opens the
+  // listed city nearest you, wherever home is (SPEC Flow 14 "Where you are"); it's remembered like a
+  // city you browsed. The position is used for this page only and never stored.
   app.get('/', async (req, reply) => {
     let suggest = null;
+    const here = parseLatLng(req.query.lat, req.query.lng);
+    const nearHere = here && !req.cityAsked ? nearestCity(db, here) : null;
     const homeCity = req.user?.home_city_id && !req.cityAsked ? cityById(db, req.user.home_city_id) : null;
-    if (homeCity) {
+    if (nearHere && nearHere.distance_m <= SUGGEST_WITHIN_M) {
+      req.city = nearHere.city;
+      reply.rememberCity(nearHere.city);
+    } else if (homeCity) {
       req.city = homeCity;
       reply.rememberCity(homeCity);
     }
     if (req.user) {
-      const point = parseLatLng(req.query.lat, req.query.lng) || app.geoip?.lookup(req.ip) || null;
+      const point = here || app.geoip?.lookup(req.ip) || null;
       const near = nearestCity(db, point);
       if (near && near.city.key !== req.city.key && near.distance_m <= SUGGEST_WITHIN_M && req.cookies[AWAY_COOKIE] !== near.city.key) {
         suggest = { ...near.city, away: true };

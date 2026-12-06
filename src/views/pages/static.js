@@ -231,7 +231,8 @@ export function homePage({ total, theme, user = null, dash = null, today = '', c
   return {
     title: null,
     description: theme.copy?.description,
-    scripts: user && dash ? ['/js/home.js', '/js/home-map.js'] : [],
+    // home.js on every home page: opening "/" goes to the city nearest you (it does nothing elsewhere).
+    scripts: user && dash ? ['/js/home.js', '/js/home-map.js'] : ['/js/home.js'],
     body: user && dash ? dashboard({ user, total, theme, dash, today, suggest, gary, csrf }) : landing({ total, theme, cities, suggest }),
   };
 }
