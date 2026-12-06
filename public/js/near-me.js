@@ -1,14 +1,17 @@
 // Nearest first (SPEC Flow 2): on the plain park list, parks are sorted by distance from where
-// you are. If the site may already use your location, that happens on load; if you've never been
-// asked, the browser asks once (remembered on this device); if you say no, the list stays A–Z and
-// we don't ask again. "Sort by nearest" still works any time. Without JS the list is A–Z.
+// you are, and in the city you're in (SPEC Flow 14 "Where you are": St. Pete's list opened in
+// Lakeland becomes Lakeland's, unless you said "Not now"). This happens on load; only a real "no"
+// from this device stops it (Safari reports "prompt" again even after a yes), and then the list
+// stays A–Z. "Sort by nearest" sorts this city's list any time. Without JS the list is A–Z.
+// The position goes in the URL to about 100 m and is never stored.
 const button = document.getElementById('near-me');
 const status = document.getElementById('near-me-status');
 const form = button?.closest('form');
 const ASKED = 'pp-near-asked';
 
 const remember = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* private mode: ask again next time */ } };
-const asked = () => { try { return localStorage.getItem(ASKED) === '1'; } catch { return false; } };
+const NO = 'pp-near-no'; // shared with home.js
+const saidNo = () => { try { return localStorage.getItem(NO) === '1'; } catch { return false; } };
 
 function sortByNearest({ auto = false } = {}) {
   status.textContent = auto ? 'Finding the park closest to you…' : 'Finding your location…';
@@ -16,20 +19,23 @@ function sortByNearest({ auto = false } = {}) {
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       remember();
-      for (const name of ['lat', 'lng']) form.querySelector(`input[type=hidden][name=${name}]`)?.remove();
+      try { localStorage.removeItem(NO); } catch { /* fine */ }
+      for (const name of ['lat', 'lng', 'near']) form.querySelector(`input[type=hidden][name=${name}]`)?.remove();
       const add = (name, value) => {
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = name;
-        input.value = value.toFixed(5);
+        input.value = typeof value === 'number' ? value.toFixed(3) : value;
         form.append(input);
       };
       add('lat', pos.coords.latitude);
       add('lng', pos.coords.longitude);
+      if (auto) add('near', 'auto'); // the list follows you to the city you're in
       form.submit();
     },
-    () => {
+    (err) => {
       remember();
+      if (err.code === 1) try { localStorage.setItem(NO, '1'); } catch { /* fine */ }
       button.disabled = false;
       // Saying no on load is fine: the full list, quietly. A tap on the button gets the explanation.
       status.textContent = auto ? '' : "We couldn't get your location, so parks are listed A–Z. "
@@ -53,10 +59,9 @@ if (button && form && 'geolocation' in navigator) {
     const ask = () => sortByNearest({ auto: true });
     if (navigator.permissions?.query) {
       navigator.permissions.query({ name: 'geolocation' }).then((p) => {
-        if (p.state === 'granted') ask(); // allowed before: no prompt
-        else if (p.state === 'prompt' && !asked()) ask(); // never asked: ask once
-      }).catch(() => { if (!asked()) ask(); });
-    } else if (!asked()) {
+        if (p.state === 'granted' || (p.state === 'prompt' && !saidNo())) ask();
+      }).catch(() => { if (!saidNo()) ask(); });
+    } else if (!saidNo()) {
       ask();
     }
   }

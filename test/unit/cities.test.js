@@ -437,6 +437,15 @@ test('where you are wins on "/": a St. Pete member in Lakeland opens Lakeland; c
   assert.match((await sam.get('/st-pete/parks?lat=27.771&lng=-82.638')).body, /^(?![\s\S]*Looks like you're near)/);
   // Bad coordinates are ignored.
   assert.match((await sam.get('/?lat=abc&lng=-81.9')).body, /href="\/st-pete\/parks"/);
+  // St. Pete's list sorting itself in Lakeland (near=auto) becomes Lakeland's; "Sort by nearest" doesn't move.
+  const auto = await sam.get('/st-pete/parks?lat=28.042&lng=-81.955&near=auto');
+  assert.equal(auto.statusCode, 302);
+  assert.equal(auto.headers.location, '/lakeland/parks?lat=28.042&lng=-81.955');
+  assert.equal((await sam.get('/st-pete/parks?lat=28.042&lng=-81.955&near=auto&q=x')).statusCode, 302); // the client only sends it on the plain list
+  assert.equal((await sam.get('/st-pete/parks?lat=27.771&lng=-82.638&near=auto')).statusCode, 200); // already here
+  assert.equal((await sam.get('/st-pete/parks?lat=30&lng=-50&near=auto')).statusCode, 200); // far from every city
+  await sam.post('/city/away/dismiss', { city: 'lakeland', back: '/st-pete/parks' }); // "Not now"
+  assert.equal((await sam.get('/st-pete/parks?lat=28.042&lng=-81.955&near=auto')).statusCode, 200);
 });
 
 test('migration 028 backfills home city from where members stamped most', () => {
