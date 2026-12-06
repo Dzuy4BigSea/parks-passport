@@ -20,7 +20,7 @@ import { distanceMeters } from '../src/domain/geo.js';
 
 const DEP = 'https://ca.dep.state.fl.us/arcgis/rest/services/OpenData';
 const STATE_KEY = 'florida-state-parks';
-const COUNTY_PACKS = new Set(['pinellas']); // counties: a city pack wins over them
+const COUNTY_PACKS = new Set(['pinellas', 'gulf-beaches']); // counties and multi-town packs: a city pack wins over them
 const CITIES_DIR = path.join(import.meta.dirname, '..', 'seed', 'cities');
 const FLORIDA = { minLat: 24.3, maxLat: 31.1, minLng: -87.7, maxLng: -79.8 };
 const PHONE = '(850) 245-2157'; // Florida State Parks information

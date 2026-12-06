@@ -17,6 +17,10 @@ import { distanceMeters } from '../src/domain/geo.js';
 const LIST_URL = 'https://pinellas.gov/parks/';
 const PHONE = '(727) 582-2100'; // Parks & Conservation Resources
 const COUNTY_KEY = 'pinellas';
+// Packs that don't take county parks by map area: the Gulf Beaches pack goes by the County layer's
+// municipality (scripts/seed-gulf-beaches.js brings the County's beach accesses there), and its box
+// also covers unincorporated parks such as War Veterans' Memorial Park.
+const NOT_BY_AREA = new Set([COUNTY_KEY, 'gulf-beaches']);
 const CITIES_DIR = path.join(import.meta.dirname, '..', 'seed', 'cities');
 const DUPLICATE_M = 250;
 
@@ -68,7 +72,7 @@ export const parseAmenities = (page) => [...fwp(page).preload_data.facets.parks_
 
 /** The city packs (not the county): { key, bounds, center, parks: [{ slug, lat, lng }] }. */
 function cityPacks() {
-  return fs.readdirSync(CITIES_DIR).filter((k) => k !== COUNTY_KEY && fs.existsSync(path.join(CITIES_DIR, k, 'city.json'))).map((key) => {
+  return fs.readdirSync(CITIES_DIR).filter((k) => !NOT_BY_AREA.has(k) && fs.existsSync(path.join(CITIES_DIR, k, 'city.json'))).map((key) => {
     const pack = JSON.parse(fs.readFileSync(path.join(CITIES_DIR, key, 'city.json'), 'utf8'));
     const b = pack.bounds;
     const parks = parseCsv(fs.readFileSync(path.join(CITIES_DIR, key, 'parks.csv'), 'utf8')).filter((r) => r.lat)

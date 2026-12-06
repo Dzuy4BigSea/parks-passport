@@ -638,3 +638,20 @@ Checks: `test/unit/pals.test.js` (ranking, private pals unranked and without cou
 
 Checks: `test/unit/cities.test.js` (pack valid, inside its bounds, imports with no rejected rows,
 city order and count, closures), and Lakeland's pages at 375 px with axe (`test/e2e/cities.spec.js`).
+
+### M51 — Gulf Beaches, FL pack (Flow 14)
+- `seed/cities/gulf-beaches/` (71 places): the parks of St. Pete Beach, Treasure Island, Madeira
+  Beach, Redington Beach, Redington Shores, Indian Shores, Indian Rocks Beach and Belleair Beach, plus
+  Gulfport and South Pasadena, and the County's six beach accesses and boat ramp there. From Pinellas
+  County's park points layer, chosen by the layer's municipality (not a map box: St. Pete's rough box
+  covers several of these towns). Each park says who runs it ("Managed by the Town of Redington
+  Shores", "Managed by Pinellas County"). `public/og/gulf-beaches.jpg`, `scripts/seed-gulf-beaches.js`.
+- St. Pete's box stays: Lake Seminole Park, War Veterans' Memorial Park and Egmont Key, already
+  stamped in St. Pete, sit as far west as the beach towns. `seed-pinellas.js` no longer routes county
+  parks into the Gulf Beaches by area, and `seed-florida-state-parks.js` treats it like a county pack.
+- Areas follow stretches of coast (the towns interleave along the islands). Nearest-pack suggestions
+  go by pack center: Pass-a-Grille to Madeira Beach suggest the Gulf Beaches; Indian Rocks Beach,
+  Belleair Beach and Gulfport still suggest Pinellas, Clearwater and St. Pete (known).
+
+Checks: `test/unit/cities.test.js` (pack valid, inside its bounds, imports with no rejected rows,
+counts, who runs each park, none in St. Pete), and the Gulf Beaches pages at 375 px with axe.

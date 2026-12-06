@@ -35,7 +35,7 @@ async function member(app, email = 'sam@example.com') {
 
 test('city packs: every pack is valid, keys are free, parks are inside the city, motifs pass the sanitizer', () => {
   const keys = cityPackKeys();
-  assert.ok(['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland'].every((k) => keys.includes(k)));
+  assert.ok(['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches'].every((k) => keys.includes(k)));
   for (const key of keys) {
     const pack = JSON.parse(fs.readFileSync(path.join(CITIES_DIR, key, 'city.json'), 'utf8'));
     assert.equal(pack.key, key);
@@ -61,12 +61,14 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
   assert.equal(count('SELECT COUNT(*) FROM parks WHERE city_id = ?', wm.id), 25);
   assert.equal(count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, 'st-pete').id), 111); // 102 city parks + 7 Pinellas County parks + 2 state parks inside St. Pete
   assert.deepEqual(listCities(db).map((c) => c.key), // by sort
-    ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland']);
+    ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches']);
   const parksIn = (key) => count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, key).id);
-  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8, 62]); // Asheville: 68 + 9 Buncombe County parks
+  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8, 62, 71]); // Asheville: 68 + 9 Buncombe County parks
   // A county pack's center sits by its own parks, so it never takes a city's nearest-city suggestion.
   assert.equal(nearestCity(db, { lat: 35.625, lng: -82.553 }).city.key, 'asheville'); // North Asheville
   assert.equal(nearestCity(db, { lat: 35.74, lng: -82.56 }).city.key, 'buncombe'); // North Buncombe
+  assert.equal(nearestCity(db, { lat: 27.736, lng: -82.751 }).city.key, 'gulf-beaches'); // Upham Beach
+  assert.equal(nearestCity(db, { lat: 27.771, lng: -82.638 }).city.key, 'st-pete'); // downtown St. Pete
   assert.equal(cityByKey(db, 'indianapolis').time_zone, 'America/Indianapolis');
   db.prepare("UPDATE city_themes SET tagline = 'Edited', copy = '{}' WHERE key = 'westminster'").run();
   const again = seedCities(db);
@@ -587,4 +589,26 @@ test('Lakeland: the City\'s "Closure Updates" become closure notes; "Open" and "
   const { db } = citiesApp();
   assert.deepEqual(db.prepare("SELECT p.closure, p.closure_note FROM parks p JOIN city_themes c ON c.id = p.city_id WHERE c.key = 'lakeland' AND p.closure IS NOT NULL").all(),
     [{ closure: 'partial', closure_note: 'Playgrounds closed for refurbishment.' }]);
+});
+
+test('Gulf Beaches: each park says which town (or the County) runs it; the pack goes by town, not St. Pete\'s map box', async () => {
+  const { app, db } = citiesApp();
+  const c = client(app);
+  const manager = async (url) => ((await c.get(url)).body.match(/<p class="park-manager">Managed by ([^<]+)<\/p>/) || [])[1];
+  assert.equal(await manager('/gulf-beaches/parks/upham-beach-park'), 'the City of St. Pete Beach');
+  assert.equal(await manager('/gulf-beaches/parks/thelma-spitzer-park'), 'the Town of Redington Shores');
+  assert.equal(await manager('/gulf-beaches/parks/madeira-beach-access'), 'Pinellas County');
+  const rows = parseCsv(fs.readFileSync(path.join(CITIES_DIR, 'gulf-beaches', 'parks.csv'), 'utf8'));
+  assert.ok(rows.every((r) => r.managed_by), 'every park names who runs it');
+  // Inside St. Pete's rough box, but not St. Petersburg: none of these went to St. Pete.
+  const stPete = db.prepare("SELECT slug FROM parks p JOIN city_themes t ON t.id = p.city_id WHERE t.key = 'st-pete'").pluck().all();
+  assert.ok(!stPete.some((s) => ['upham-beach-park', 'pass-a-grille-park', 'kingfish-park', 'chase-park'].includes(s)));
+  const { rowsFrom } = await import('../../scripts/seed-gulf-beaches.js');
+  const f = (NAME, MUNICIPALTY, DESIGNATION, extra = {}) => ({ attributes: { NAME, MUNICIPALTY, DESIGNATION, FULLADDR: '1 Gulf Blvd', PARKURL: 'http://example.org/p', ...extra }, geometry: { x: -82.8, y: 27.8 } });
+  const out = rowsFrom([f('Town Park', 'Redington Beach', 'City'), f('Williams Park', 'St Petersburg', 'City', { NAME: 'Williams Park' }),
+    f('Tennis Court', 'Redington Shores', 'City'), f('Madeira Beach Access', 'Madeira Beach', 'County', { PARK_TYPE: 'Beach Access Park' })]);
+  assert.deepEqual(out.map((r) => [r.name, r.managed_by, r.city_url]), [
+    ['Redington Beach Town Park', 'the Town of Redington Beach', 'https://example.org/p'],
+    ['Madeira Beach Access', 'Pinellas County', 'https://pinellas.gov/madeira-beach-access/']]);
+  assert.equal(out[1].categories, 'beach');
 });

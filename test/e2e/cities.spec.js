@@ -64,6 +64,20 @@ test('Lakeland: the landing page, 62 parks and a park page are axe clean at 375 
   await expect(page.locator('.result-count')).toHaveText('62 parks');
 });
 
+test('Gulf Beaches: the landing page, 71 parks and a park page are axe clean at 375 px; each park names its town', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const [url, heading] of [['/gulf-beaches', 'Your passport to Gulf Beaches parks'], ['/gulf-beaches/parks', 'Gulf Beaches parks'],
+    ['/gulf-beaches/parks/upham-beach-park', 'Upham Beach Park']]) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    await expectNoAxeViolations(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await expect(page.locator('.park-manager')).toHaveText('Managed by the City of St. Pete Beach');
+  await page.goto('/gulf-beaches/parks');
+  await expect(page.locator('.result-count')).toHaveText('71 parks');
+});
+
 test('Buncombe County: its pack and a county park inside Asheville say who runs them; axe clean at 375 px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/buncombe/parks');
