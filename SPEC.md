@@ -548,8 +548,9 @@ Done when:
       given, as on the park list) puts them within 160 km of a different
       listed city, every page shows "Looks like you're near Asheville" with a link to that city and
       "Not now", which hides it for a day (signed in or out) and returns to the same page.
-- [ ] **Invites near another city:** a Park Pal invite link carries the inviter's city
-      (`?city=`, for the share preview). When a signed-out invitee's IP puts them within 160 km
+- [ ] **Invites near another city:** a Park Pal invite link carries the inviter's home city
+      (`?city=`, for the share preview), not the city they happen to be browsing. A member who
+      opens one keeps the city they had; only a newcomer's city comes from the link. When a signed-out invitee's IP puts them within 160 km
       of a different listed city, the invite opens in that city instead, with "Ana explores
       St. Pete. You're near Asheville, so your passport starts there.", and signing up makes it
       their home city. Without a clear location, the link's city is used.

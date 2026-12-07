@@ -278,6 +278,23 @@ test('a pal invite with ?city= opens near the invitee instead, when their IP cle
   assert.equal(db.prepare("SELECT c.key FROM users u JOIN city_themes c ON c.id = u.home_city_id WHERE u.email = 'wes2@example.com'").pluck().get(), 'westminster');
 });
 
+test('a pal invite link carries the inviter\'s home city, not the city they\'re browsing; members keep their own city', async () => {
+  const { app } = citiesApp();
+  const dzuy = await member(app, 'dzuy@example.com'); // home St. Pete
+  await dzuy.get('/lakeland/parks'); // on a trip
+  const link = (await dzuy.get('/pals')).body.match(/\/pals\/invite\/[A-Za-z0-9_-]+\?city=([a-z-]+)/);
+  assert.equal(link[1], 'st-pete');
+  // A St. Pete member opening a Lakeland invite link stays in St. Pete.
+  const her = await member(app, 'her@example.com');
+  await her.get('/st-pete/parks');
+  const page = await her.get(link[0].replace('city=st-pete', 'city=lakeland'));
+  assert.equal(page.statusCode, 200);
+  assert.match(String(page.headers['set-cookie']), /pp_city=st-pete/);
+  assert.equal((await her.get('/parks')).headers.location, '/st-pete/parks');
+  // A newcomer still gets the link's city.
+  assert.match(String((await client(app).get(link[0].replace('city=st-pete', 'city=lakeland'))).headers['set-cookie']), /pp_city=lakeland/);
+});
+
 test('admin: the city bar switches parks, import and theme to a city; new parks go in it and must be inside it', async () => {
   const { app, db } = citiesApp();
   const admin = await member(app, 'admin@example.com');
@@ -357,10 +374,11 @@ test('share previews and invites are city-specific: image, alt text and title; ?
   assert.match((await friend.get('/?city=westminster')).body, /Your passport to Westminster parks/);
   assert.match((await friend.get('/')).body, /Your passport to Westminster parks/);
 
-  // Park Pals invite link and the admin's email invitation carry the inviter's current city.
+  // The Park Pals invite link carries the inviter's home city; the admin's email invitation, the
+  // city the admin is working in.
   const sam = await member(app);
   await sam.get('/asheville');
-  assert.match((await sam.get('/pals')).body, /\/pals\/invite\/[\w-]+\?city=asheville"/);
+  assert.match((await sam.get('/pals')).body, /\/pals\/invite\/[\w-]+\?city=st-pete"/);
   db.prepare("UPDATE users SET is_admin = 1 WHERE email = 'sam@example.com'").run();
   await sam.post('/admin/invites', { invite_email: 'new@example.com', invite_name: 'Nia' });
   const mail = mailer.sent.at(-1);
