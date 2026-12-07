@@ -1,6 +1,60 @@
 # Native apps for iOS and Android: assessment and plan
 
-Status: proposal, December 2026. Nothing here is built yet. Milestones continue PLAN.md's numbering.
+Status: in progress, paused 7 December 2026 until the weekly token allotment resets. Milestones
+continue PLAN.md's numbering.
+
+## Where we are (start here when resuming)
+
+**Done**
+- This plan and the assessment.
+- **M54, Turbo on the website.** Branch `claude/wonderful-dijkstra-bks9un`, draft PR
+  Dzuy4BigSea/parks-passport#83 (not merged; merging to `main` deploys). Lint, 367 unit tests and
+  128 browser tests pass. Lighthouse mobile 95–100; memory peak 315 MB. The `qa-reviewer` agent's
+  findings are fixed.
+
+**Waiting on Dzuy**
+1. Review and merge PR #83 when ready, then watch the site for a day (Turbo changes how every
+   page loads).
+2. Decide the **domain**: keep `parkspassport.dzuynguyen.com`, or move to a permanent one *before*
+   the first app build.
+3. Create **developer accounts**: Apple ($99/yr) and Google Play ($25), ideally as an
+   organization (Big Sea; Apple needs a D-U-N-S number).
+4. Choose the **bundle IDs and app name** (e.g. `co.bigsea.parkspassport`); check the name is free
+   in both stores.
+5. OK the **staging site** on aster, and add a DNS record for `staging.parkspassport.dzuynguyen.com`.
+6. Confirm the **tab bar** (Home · Parks · Stamp · Passport · Pals) and **push at launch** (recommended).
+
+**Next milestones, in order** (one fresh session each; see "Build plan" below)
+
+| # | Milestone | Size (M54 = 1) | Needs from Dzuy |
+|---|---|---|---|
+| M55 | Report, block, Terms, deletion page | 1–1.5 | — |
+| M56 | App-aware server (UA, `/app/config.json`, path configuration, association files, sign-in code, tile setting) | ~0.7 | — (domain via `BASE_URL`) |
+| M57 | Push notifications, server side | ~0.7 | — |
+| — | Staging site on aster | ~0.3 | Items 5 above |
+| M58 | iOS app (Hotwire Native, built in GitHub Actions on macOS) | 1.5–2.5 | Items 2–4, App Store Connect API key as a GitHub secret |
+| M59 | Android app | 1.5–2 | Items 2–4, Play upload key |
+| M60 | Store listings, TestFlight and Play testing, review | 0.3–0.5 | Screenshots, review demo account, testers |
+| — | Fixes from beta testers and review | ~1 | — |
+
+M55 and M56 are queued as suggested tasks with self-contained prompts. M55 blocks store
+submission; M56 is the smallest.
+
+**Keeping token use down**
+- Start a fresh session for each milestone; don't continue a long one.
+- While working, run only the affected unit and e2e specs; run the full `npm test` once at the end.
+- Note the weekly usage % before and after the first milestone, then re-plan the rest from that.
+- A smaller model suits M56, staging and M60; keep the larger one for M55, M58 and M59.
+
+**Lessons from M54 that every milestone needs**
+- The site uses Turbo. A new POST must redirect (303), or answer with a 4xx when the form has
+  errors. A form that answers with a 200 page needs `data-turbo="false"`.
+- New page JS goes in `onPage()` from `public/js/page.js`. Use `on()` / `onLeave()` for anything
+  attached to `window` or `document`.
+- In e2e tests, wait for the new page (a URL or text unique to it) before acting. Under Turbo, a
+  click doesn't trigger a full page load that Playwright waits for.
+- Known: right after a deploy, the first page loads twice, so a badge announced on exactly that
+  page shows without its reveal card.
 
 ## The short answer
 
