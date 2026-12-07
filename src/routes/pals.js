@@ -12,7 +12,7 @@ import { levelFor } from '../domain/levels.js';
 import { palsPage, invitePage, deadInvitePage } from '../views/pages/pals.js';
 import { passportPage } from '../views/pages/passport.js';
 import { passportData, cityProgress } from '../domain/passport.js';
-import { listCities, cityByKey, nearbyOtherCity } from '../domain/city.js';
+import { listCities, cityByKey, cityById, nearbyOtherCity } from '../domain/city.js';
 
 const requestsWithFaces = (db, userId) => {
   const { incoming, outgoing } = palRequests(db, userId);
@@ -42,8 +42,10 @@ export default async function palRoutes(app) {
     return reply.page(palsPage({
       reactions,
       user, csrf: req.csrfToken(), page, notice: NOTICES[req.query?.done],
-      // The link opens in the inviter's current city (?city=), so a Westminster friend lands in Westminster.
-      inviteUrl: `${app.config.baseUrl}/pals/invite/${inviteTokenFor(db, user.id, { now: now(), onCreate: () => app.track(user.id, 'pal_invite_created') })}?city=${req.city.key}`,
+      // The link opens in the inviter's home city (?city=), so a Westminster friend lands in Westminster.
+      // Not the city they happen to be browsing: on a trip to Lakeland, a St. Pete friend's link would
+      // otherwise make Lakeland their city (and their home city when they sign up from it).
+      inviteUrl: `${app.config.baseUrl}/pals/invite/${inviteTokenFor(db, user.id, { now: now(), onCreate: () => app.track(user.id, 'pal_invite_created') })}?city=${(user.home_city_id && cityById(db, user.home_city_id)?.key) || req.city.key}`,
       friendCode: formatCode(friendCodeFor(db, user.id, { now: now() })), requests: requestsWithFaces(db, user.id),
       pals: palsOf(db, user.id).map((p) => ({ ...p, visible: canViewOwner(db, user.id, p.id, p.default_visibility) })), board: leaderboard(db, user.id), feed,
       groups: myGroups(db, user.id),
@@ -126,6 +128,11 @@ export default async function palRoutes(app) {
     // clearly puts them near another city gets that city instead: this page, and their home city
     // when they sign up (it's remembered). Members keep their own city.
     let invitedFrom = null;
+    if (req.user && req.cityAsked) { // a member keeps the city they had (the link only sets a newcomer's)
+      const keep = req.cityBefore() || (req.user.home_city_id && cityById(db, req.user.home_city_id)) || req.city;
+      req.city = keep;
+      reply.rememberCity(keep);
+    }
     const near = !req.user && req.cityAsked && app.geoip ? nearbyOtherCity(db, app.geoip.lookup(req.ip), req.city) : null;
     if (near) {
       invitedFrom = req.city;

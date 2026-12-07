@@ -16,7 +16,7 @@ test('an admin gives a badge; it pops up for the member with the note, and the b
   const db = new Database(path.join(process.env.PP_E2E_DATA_DIR, 'app.db'));
   db.prepare('UPDATE users SET is_admin = 1 WHERE email = ?').run(admin.email);
   // A streak, so the admin's phone header has every chip (streak, points, bell, Admin).
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // St. Pete's today (UTC is a day ahead each evening)
   db.prepare(`INSERT INTO visits (user_id, park_id, visited_on, visited_at, method, points, created_at)
     SELECT u.id, (SELECT id FROM parks WHERE slug = 'abercrombie-park'), ?, ?, 'honor', 10, ? FROM users u WHERE u.email = ?`)
     .run(today, new Date().toISOString(), new Date().toISOString(), admin.email);

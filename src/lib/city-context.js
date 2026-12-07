@@ -18,9 +18,11 @@ export const cityContext = fp(async function cityContext(app, { db, secureCookie
   app.decorateRequest('cityAsked', false); // a valid ?city= on a GET
   app.decorateRequest('cityRemembered', false); // the visitor chose a city before (a cookie)
   app.decorateReply('rememberCity', function rememberCity(city) {
-    if (this.request.cookies[name] !== city.key) this.setCookie(name, city.key, cookieOpts);
+    if (this.request.cookies[name] !== city.key || this.request.cityAsked) this.setCookie(name, city.key, cookieOpts); // replaces a ?city= one
     return this;
   });
+  // The city the visitor had before this request (its cookie), or null.
+  app.decorateRequest('cityBefore', function cityBefore() { return cityByKey(db, this.cookies[name] || '') || null; });
 
   app.addHook('onRequest', async (req, reply) => {
     if (req.url === '/healthz') return; // must answer (503) even when the database can't be read
