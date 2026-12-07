@@ -6,6 +6,9 @@ import { avatar } from '../avatar.js';
 import { csrfField, errorSummary, field, PHOTO_ACCEPT } from '../forms.js';
 import { visibilityForm } from './pals.js';
 
+// Forms marked data-turbo="false" post the old way: their routes answer with a page ("Check your
+// email", "This link has expired") rather than a redirect, and Turbo only follows redirects
+// (docs/native-apps.md, M54).
 const nextField = (next) => (next ? html`<input type="hidden" name="next" value="${next}">` : '');
 const withNext = (path, next) => (next ? `${path}?next=${encodeURIComponent(next)}` : path);
 
@@ -47,7 +50,7 @@ ${errorSummary(errors)}
 </form>
 
 <h2>Or get a sign-in link</h2>
-<form method="post" action="/login/magic" class="card-form" novalidate>
+<form method="post" action="/login/magic" data-turbo="false" class="card-form" novalidate>
   ${csrfField(csrf)}${nextField(next)}
   ${field({ name: 'magic_email', label: 'Email', type: 'email', value: values.email, autocomplete: 'email' })}
   <button type="submit" class="btn">Email me a sign-in link</button>
@@ -98,7 +101,7 @@ export function magicConfirmPage({ csrf, token, next }) {
     title: 'Sign in',
     body: html`<div class="narrow">
 <h1>Sign in to Parks Passport</h1>
-<form method="post" action="/auth/magic" class="card-form">
+<form method="post" action="/auth/magic" data-turbo="false" class="card-form">
   ${csrfField(csrf)}${nextField(next)}
   <input type="hidden" name="token" value="${token}">
   <button type="submit" class="btn btn-primary">Sign in</button>
@@ -113,7 +116,7 @@ export function forgotPage({ csrf, values = {}, errors = {} }) {
     body: html`<div class="narrow">
 <h1>Reset your password</h1>
 ${errorSummary(errors)}
-<form method="post" action="/forgot" class="card-form" novalidate>
+<form method="post" action="/forgot" data-turbo="false" class="card-form" novalidate>
   ${csrfField(csrf)}
   ${field({ name: 'email', label: 'Email', type: 'email', value: values.email, error: errors.email, autocomplete: 'email' })}
   <button type="submit" class="btn btn-primary">Email me a reset link</button>
@@ -128,7 +131,7 @@ export function resetPage({ csrf, token, errors = {} }) {
     body: html`<div class="narrow">
 <h1>Choose a new password</h1>
 ${errorSummary(errors, { password: 'New password' })}
-<form method="post" action="/reset" class="card-form" novalidate>
+<form method="post" action="/reset" data-turbo="false" class="card-form" novalidate>
   ${csrfField(csrf)}
   <input type="hidden" name="token" value="${token}">
   ${field({ name: 'password', label: 'New password', type: 'password', error: errors.password, autocomplete: 'new-password', hint: 'At least 10 characters. This signs you out everywhere else.' })}
@@ -230,12 +233,12 @@ ${visibilityForm({ csrf, user })}
 <h2>Delete my account</h2>
 <p>This permanently removes your account and everything in it: visits, photos, ratings, badges and Park Pals.</p>
 ${errorSummary(errors.delete_password ? { delete_password: errors.delete_password } : {}, { delete_password: 'Password' })}
-<form method="post" action="/account/delete" class="card-form danger" novalidate>
+<form method="post" action="/account/delete" data-turbo="false" class="card-form danger" novalidate>
   ${csrfField(csrf)}
   ${field({ name: 'delete_password', label: 'Confirm with your password', type: 'password', error: errors.delete_password, autocomplete: 'current-password' })}
   <button type="submit" class="btn btn-danger">Delete my account</button>
 </form>
-<form method="post" action="/account/delete/email" class="inline-form">
+<form method="post" action="/account/delete/email" data-turbo="false" class="inline-form">
   ${csrfField(csrf)}
   <button type="submit" class="btn btn-quiet">Signed in with a link? Email me a confirmation link instead</button>
 </form>
@@ -249,7 +252,7 @@ export function deleteConfirmPage({ csrf, token }) {
     body: html`<div class="narrow">
 <h1>Delete your account?</h1>
 <p>This permanently removes your account and everything in it. It can't be undone.</p>
-<form method="post" action="/account/delete/confirm" class="card-form danger">
+<form method="post" action="/account/delete/confirm" data-turbo="false" class="card-form danger">
   ${csrfField(csrf)}
   <input type="hidden" name="token" value="${token}">
   <button type="submit" class="btn btn-danger">Delete my account</button>

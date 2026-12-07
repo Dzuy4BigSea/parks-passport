@@ -2,9 +2,11 @@
 // JS); this adds Escape and a tap outside to close it, and, for founding explorers, a three-message
 // chat: Gary's tip, what they send (as feedback for the team, Flow 16), and Gary's reply.
 import { reducedMotion } from './fx.js';
+import { onPage, on } from './page.js';
 
-const box = document.querySelector('[data-gary]');
-if (box) {
+onPage(() => {
+  const box = document.querySelector('[data-gary]');
+  if (!box) return;
   const summary = box.querySelector('summary');
   const closeBtn = box.querySelector('[data-gary-close]');
   const chat = box.querySelector('[data-gary-chat]');
@@ -18,8 +20,8 @@ if (box) {
 
   const close = () => { if (box.open) { box.open = false; summary.focus(); } };
   closeBtn.addEventListener('click', close);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.open) { e.preventDefault(); close(); } });
-  document.addEventListener('pointerdown', (e) => { if (box.open && !box.contains(e.target)) box.open = false; });
+  on(document, 'keydown', (e) => { if (e.key === 'Escape' && box.open) { e.preventDefault(); close(); } });
+  on(document, 'pointerdown', (e) => { if (box.open && !box.contains(e.target)) box.open = false; });
 
   talk?.addEventListener('click', () => {
     talk.hidden = true;
@@ -74,4 +76,4 @@ if (box) {
       busy = false;
     }
   });
-}
+});

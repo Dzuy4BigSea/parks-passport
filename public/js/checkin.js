@@ -1,10 +1,13 @@
 // GPS check-in: gets the position once, fills the hidden fields and submits.
 // If location is denied or unavailable, opens the honor-system form instead.
-const form = document.getElementById('checkin-form');
-const status = document.getElementById('checkin-status');
-const honor = document.getElementById('honor');
+import { onPage } from './page.js';
 
-if (form && 'geolocation' in navigator) {
+onPage(() => {
+  const form = document.getElementById('checkin-form');
+  const status = document.getElementById('checkin-status');
+  const honor = document.getElementById('honor');
+  if (!form || !('geolocation' in navigator)) return;
+
   form.hidden = false;
   const button = form.querySelector('button');
   form.addEventListener('submit', (event) => {
@@ -14,12 +17,13 @@ if (form && 'geolocation' in navigator) {
     status.textContent = 'Checking your location…';
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (!form.isConnected) return; // left the page meanwhile
         form.elements.lat.value = pos.coords.latitude;
         form.elements.lng.value = pos.coords.longitude;
         form.elements.accuracy.value = Math.round(pos.coords.accuracy);
         form.dataset.ready = '1';
         status.textContent = 'Stamping…';
-        form.submit();
+        form.requestSubmit();
       },
       () => {
         button.disabled = false;
@@ -32,4 +36,4 @@ if (form && 'geolocation' in navigator) {
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   });
-}
+});

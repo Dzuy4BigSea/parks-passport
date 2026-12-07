@@ -77,8 +77,11 @@ test('park page with photos and ratings fits at 375px', async ({ page }, info) =
   await page.goto('/st-pete/parks/abercrombie-park');
   await page.getByLabel('Add a photo', { exact: true }).setInputFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: await jpeg() });
   await page.getByRole('button', { name: 'Upload photo' }).click();
+  // The page changes without a full load (Turbo), so wait for it rather than rating the old one.
+  await expect(page.getByRole('status').filter({ hasText: 'Photo added.' })).toBeVisible();
   await page.getByLabel('5 stars').check();
   await page.getByRole('button', { name: 'Save rating' }).click();
+  await expect(page).toHaveURL(/rated=1/);
   await expect(page.locator('.rating-summary')).toContainText('5.0 out of 5');
   await expect(page.locator('.leaflet-interactive')).toHaveCount(1); // map fully set up
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

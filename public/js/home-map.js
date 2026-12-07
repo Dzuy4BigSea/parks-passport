@@ -1,9 +1,9 @@
 // "Your St. Pete" on the signed-in home: swaps the dot drawing for a real street map with every
 // park on it. Leaflet and its tiles load only when the card nears the screen, so the page stays fast.
 // If anything fails, the dot drawing (a link to the parks list) simply stays.
-const box = document.querySelector('.home-map');
+import { onPage, visit } from './page.js';
 
-async function init() {
+async function init(box, keep) {
   const parks = JSON.parse(box.dataset.parks || '[]');
   if (!parks.length) return;
   if (!document.querySelector('link[href="/vendor/leaflet/leaflet.css"]')) {
@@ -12,13 +12,14 @@ async function init() {
     await new Promise((done) => { css.onload = done; css.onerror = done; });
   }
   const L = await import('/vendor/leaflet/leaflet-src.esm.js');
+  if (!box.isConnected) return;
   const el = document.createElement('div');
   el.className = 'park-map home-street-map';
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', box.querySelector('.constellation .visually-hidden')?.textContent || 'Map of parks');
   const fallback = box.querySelector('.constellation');
   box.append(el);
-  const map = L.map(el, { scrollWheelZoom: false });
+  const map = keep(L.map(el, { scrollWheelZoom: false }));
   const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -33,7 +34,7 @@ async function init() {
     // keyboard: false: the parks list is a Tab away; markers aren't extra Tab stops.
     return L.marker([p.lat, p.lng], { icon, title: label, alt: label, keyboard: false, zIndexOffset: order(p) * 500 })
       .bindTooltip(document.createTextNode(label))
-      .on('click', () => { window.location.href = p.url; })
+      .on('click', () => visit(p.url))
       .addTo(map);
   });
   map.fitBounds(L.featureGroup(markers).getBounds().pad(0.04));
@@ -46,17 +47,22 @@ async function init() {
   });
 }
 
-if (box) {
+onPage(() => {
+  const box = document.querySelector('.home-map');
+  if (!box) return null;
+  let map = null;
+  let io = null;
   let started = false;
   const start = () => {
     if (started) return;
     started = true;
-    init().catch(() => box.querySelector('.home-street-map')?.remove());
+    init(box, (m) => (map = m)).catch(() => box.querySelector('.home-street-map')?.remove());
   };
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
+    io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) { io.disconnect(); start(); }
     }, { rootMargin: '200px' });
     io.observe(box);
   } else start();
-}
+  return () => { io?.disconnect(); map?.remove(); };
+});

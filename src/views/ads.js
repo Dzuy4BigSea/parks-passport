@@ -10,7 +10,7 @@ function slide(s, href) {
     ${s.animated ? html`<source srcset="/ad-art/${s.image_key}.still.webp" media="(prefers-reduced-motion: reduce)">` : ''}
     <img src="/ad-art/${s.image_key}.webp" alt="${s.alt}" width="300" height="250" loading="lazy" decoding="async"${s.animated ? html` data-still="/ad-art/${s.image_key}.still.webp"` : ''}>
   </picture>`;
-  return href ? html`<a href="${href}" rel="noopener sponsored">${img}</a>` : img;
+  return href ? html`<a href="${href}" rel="noopener sponsored" data-turbo="false">${img}</a>` : img;
 }
 
 /**
@@ -50,6 +50,6 @@ export function tipContent(ad, park, { page = false } = {}) {
   ${adSlides(ad)}
   ${page ? html`<h1 id="tip-h">${ad.title}</h1>` : html`<h2 id="tip-h">${ad.title}</h2>`}
   ${paras.map((lines) => html`<p>${lines.map((l, i) => html`${i ? html`<br>` : ''}${l}`)}</p>`)}
-  <p><a class="btn btn-primary" href="${goHref(ad, park.id)}" rel="noopener sponsored">Visit ${ad.nonprofit_name}</a></p>
+  <p><a class="btn btn-primary" href="${goHref(ad, park.id)}" rel="noopener sponsored" data-turbo="false">Visit ${ad.nonprofit_name}</a></p>
 </div>`;
 }

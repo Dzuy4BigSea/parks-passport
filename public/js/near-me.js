@@ -5,53 +5,58 @@
 // stays A–Z. "Sort by nearest" sorts this city's list any time. Without JS the list is A–Z.
 // The position goes in the URL to about 100 m and is never stored.
 import { findingWhileLocating } from './finding.js';
+import { onPage } from './page.js';
 
-const button = document.getElementById('near-me');
-const status = document.getElementById('near-me-status');
-const form = button?.closest('form');
 const ASKED = 'pp-near-asked';
 
 const remember = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* private mode: ask again next time */ } };
 const NO = 'pp-near-no'; // shared with home.js
 const saidNo = () => { try { return localStorage.getItem(NO) === '1'; } catch { return false; } };
 
-function sortByNearest({ auto = false, permission = null } = {}) {
-  status.textContent = auto ? 'Finding the park closest to you…' : 'Finding your location…';
-  button.disabled = true;
-  const stopFinding = findingWhileLocating(document.querySelector('.explore-list'), 'Finding the park closest to you…', permission);
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      remember();
-      try { localStorage.removeItem(NO); } catch { /* fine */ }
-      for (const name of ['lat', 'lng', 'near']) form.querySelector(`input[type=hidden][name=${name}]`)?.remove();
-      const add = (name, value) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = name;
-        input.value = typeof value === 'number' ? value.toFixed(3) : value;
-        form.append(input);
-      };
-      add('lat', pos.coords.latitude);
-      add('lng', pos.coords.longitude);
-      if (auto) add('near', 'auto'); // the list follows you to the city you're in
-      form.submit();
-    },
-    (err) => {
-      remember();
-      if (err.code === 1) try { localStorage.setItem(NO, '1'); } catch { /* fine */ }
-      stopFinding();
-      button.disabled = false;
-      // Saying no on load is fine: the full list, quietly. A tap on the button gets the explanation.
-      status.textContent = auto ? '' : "We couldn't get your location, so parks are listed A–Z. "
-        + 'To sort by distance, allow location access for this site and try again.';
-    },
-    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
-  );
-}
+onPage(() => {
+  const button = document.getElementById('near-me');
+  const status = document.getElementById('near-me-status');
+  const form = button?.closest('form');
+  if (!button) return;
 
-// The button is laid out from the first paint when JS runs (.js-only), so it never shifts the page.
-if (button && !('geolocation' in navigator)) button.hidden = true;
-if (button && form && 'geolocation' in navigator) {
+  function sortByNearest({ auto = false, permission = null } = {}) {
+    status.textContent = auto ? 'Finding the park closest to you…' : 'Finding your location…';
+    button.disabled = true;
+    const stopFinding = findingWhileLocating(document.querySelector('.explore-list'), 'Finding the park closest to you…', permission);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        remember();
+        try { localStorage.removeItem(NO); } catch { /* fine */ }
+        if (!form.isConnected) return; // left the page meanwhile
+        for (const name of ['lat', 'lng', 'near']) form.querySelector(`input[type=hidden][name=${name}]`)?.remove();
+        const add = (name, value) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = name;
+          input.value = typeof value === 'number' ? value.toFixed(3) : value;
+          form.append(input);
+        };
+        add('lat', pos.coords.latitude);
+        add('lng', pos.coords.longitude);
+        if (auto) add('near', 'auto'); // the list follows you to the city you're in
+        form.requestSubmit();
+      },
+      (err) => {
+        remember();
+        if (err.code === 1) try { localStorage.setItem(NO, '1'); } catch { /* fine */ }
+        stopFinding();
+        button.disabled = false;
+        // Saying no on load is fine: the full list, quietly. A tap on the button gets the explanation.
+        status.textContent = auto ? '' : "We couldn't get your location, so parks are listed A–Z. "
+          + 'To sort by distance, allow location access for this site and try again.';
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  }
+
+  // The button is laid out from the first paint when JS runs (.js-only), so it never shifts the page.
+  if (!('geolocation' in navigator)) { button.hidden = true; return; }
+  if (!form) return;
   button.hidden = false;
   button.addEventListener('click', () => sortByNearest());
 
@@ -69,4 +74,4 @@ if (button && form && 'geolocation' in navigator) {
       ask();
     }
   }
-}
+});

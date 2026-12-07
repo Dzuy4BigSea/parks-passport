@@ -146,6 +146,39 @@ to a bridge and the web code that uses it land in one PR. Add `native/` to `.doc
 the deploy's rsync excludes, and give `deploy.yml` a path filter so native-only changes don't
 redeploy the website.
 
+### Testing before the stores
+
+Both stores have test channels that real phones install from, separate from the public listing.
+Every build goes there first; the same build is later promoted to the store, so what was tested
+is exactly what ships.
+
+| | iPhone | Android |
+|---|---|---|
+| Team testing, no review, minutes after a build | **TestFlight internal**: up to 100 people on the App Store Connect team | **Play internal testing**: up to 100 testers by email, installs from a Play link |
+| Wider beta (Founding Members, friends) | **TestFlight external**: up to 10,000 by email or a public link; Apple does a light review of the first build (usually a day) | **Play closed testing**: email lists or Google Groups. Personal accounts need 12+ testers for 14 days here before publishing |
+| Builds expire | After 90 days | No |
+| Without any store | Not possible for normal phones | Install the APK directly (CI artifact link). Fine for us, not for the public |
+
+TestFlight installs need the free TestFlight app; Play testers tap an opt-in link once.
+
+**Two flavors of each app:**
+
+- **Parks Passport Dev**: its own bundle ID (`….dev`), its own icon with a "DEV" ribbon, so it
+  installs next to the real one. Points at a **staging** website by default, with a hidden
+  server switcher (production, staging, or a developer's laptop through a tunnel). Push goes
+  through Apple's sandbox and a separate Firebase app, so test pushes never reach real users.
+  Every merge to the native code uploads a Dev build to TestFlight internal and Play internal.
+- **Parks Passport**: production website, production push. Built from a release tag; goes to
+  TestFlight / Play testing first, then is promoted to the stores.
+
+**Staging website.** Because the app *is* the website, testing an unreleased web change in the
+app needs that change running somewhere other than production. Proposed:
+`staging.parkspassport.dzuynguyen.com` on aster as a second container (`parks-passport-staging`,
+its own volume and `.env`, `MAIL_TRANSPORT=outbox`, its own 256 MB limit), deployed from a
+`staging` branch by a copy of `deploy.yml`. Needs a DNS record (Dzuy) and an nginx block and
+certificate (with Dzuy's go-ahead, following CLAUDE.md's first-time setup). Without staging,
+the Dev app can still point at production to test the native parts.
+
 Each milestone follows PLAN.md's rules: its checks pass in CI, then `qa-reviewer`, then merge.
 M54 to M57 are website changes that ship to the web first and help there too.
 
