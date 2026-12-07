@@ -10,7 +10,7 @@ import { citiesByState } from '../domain/city.js';
 import { teamMessagesBlock } from './pages/messages.js';
 import { garyTipFor } from './gary-help.js';
 import { garySvg } from './gary-art.js';
-import { asset, importMap } from './assets.js';
+import { asset, importMap, TURBO_SRC } from './assets.js';
 import { groupsHowTo } from './groups-howto.js';
 import { TROOP_LEADER_SLUG } from '../domain/groups.js';
 
@@ -30,28 +30,49 @@ function announcementsBlock(a, base) {
 </div>`;
 }
 
+// Turbo (docs/native-apps.md, M54). Every page is fetched fresh (no cached previews: stamps,
+// badges and pals change all the time) and nothing is fetched ahead on hover (some links count a
+// visit, like /go/). The tracked files (import map, CSS, Turbo itself) change only with a deploy,
+// and then the next page loads in full, so old and new scripts never run side by side.
+const turboHead = () => html`<meta name="turbo-cache-control" content="no-cache">
+<meta name="turbo-prefetch" content="false">
+<script type="module" src="${TURBO_SRC}" data-turbo-track="reload"></script>`;
+
 // Consent Mode v2 defaults (all denied) are set before GTM loads, then the saved choice is
-// applied; queued events go to dataLayer (and to Umami via /js/analytics.js).
-function analyticsHead(a, consent, events) {
+// applied. The page's events are in analyticsEvents().
+// Turbo (docs/native-apps.md) runs this again on a later page if it differs (after the banner's
+// Accept, or coming from a page without analytics), so the defaults and gtm.js happen once per
+// load. Withdrawing consent (/consent) is a full page load, so it starts from denied again.
+function analyticsHead(a, consent) {
   const gtm = Boolean(a?.gtmId);
   const umami = Boolean(a?.umamiWebsiteId);
   return html`<script>
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
-gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500});
+if (!window.__ppConsentDefault) {
+  window.__ppConsentDefault = true;
+  gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500});
+}
 (function (c) {
   if (c.analytics) gtag('consent', 'update', {analytics_storage: 'granted'});
   if (c.ads) gtag('consent', 'update', {ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
 })(${raw(inlineJson({ analytics: consent.analytics, ads: consent.ads }))});
-window.__ppEvents = ${raw(inlineJson(events))};
-window.__ppEvents.forEach(function (e) { dataLayer.push(e); });
-${gtm ? raw("dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});") : ''}
+${gtm ? raw("if (!window.__ppGtmStarted) { window.__ppGtmStarted = true; dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'}); }") : ''}
 </script>
 ${gtm ? html`<script async src="${a.gtmScriptOrigin}/gtm.js?id=${a.gtmId}"></script>` : ''}
 ${umami ? html`<script defer src="${a.umamiScriptUrl}" data-website-id="${a.umamiWebsiteId}" data-host-url="${a.umamiHostUrl}" data-exclude-search="true"></script>` : ''}
 <script type="module" src="${asset('/js/analytics.js')}"></script>
 ${gtm ? html`<script type="module" src="${asset('/js/consent.js')}"></script>` : ''}`;
 }
+
+// This page's events go to dataLayer (and to Umami via /js/analytics.js). In <body>, not <head>:
+// Turbo (docs/native-apps.md) runs a head script only the first time it sees it, but runs every
+// page's body scripts, so each page's events are pushed once even when two pages have the same.
+const analyticsEvents = (events) => html`<script>
+window.dataLayer = window.dataLayer || [];
+window.__ppEvents = ${raw(inlineJson(events))};
+window.__ppEvents.forEach(function (e) { dataLayer.push(e); });
+</script>`;
 
 // First-party consent banner, in the page flow (never covering content). Accept and Reject are
 // equally prominent; Settings opens the full choices.
@@ -183,7 +204,7 @@ export function layout({ title, body, head = null, scripts = [], current = '', u
   const photos = theme ? photosFor(theme.key) : null;
   const photoVars = photos ? Object.entries(photos).map(([role, p]) => `--photo-${role}:url(${p.file});`).join('') : '';
   const accents = theme && HEX.test(theme.accent) && HEX.test(theme.accent_2)
-    ? html`<style>:root{--city-accent:${theme.accent};--city-accent-2:${theme.accent_2};${raw(photoVars)}}</style>` : '';
+    ? html`<style data-turbo-track="dynamic">:root{--city-accent:${theme.accent};--city-accent-2:${theme.accent_2};${raw(photoVars)}}</style>` : '';
   const fullTitle = title ? `${title} · Parks Passport` : `Parks Passport · ${short || 'St. Pete'} parks`;
   return html`<!doctype html>
 <html lang="en">
@@ -199,10 +220,11 @@ ${shareMeta({ title: fullTitle, description, baseUrl, canonicalPath, theme, shar
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add('js')</script>
-<script type="importmap">${raw(importMap())}</script>
-<link rel="stylesheet" href="${asset('/css/app.css')}">
+<script type="importmap" data-turbo-track="reload">${raw(importMap())}</script>
+<link rel="stylesheet" href="${asset('/css/app.css')}" data-turbo-track="reload">
+${turboHead()}
 ${accents}
-${analyticsHead(analytics, consent, events)}
+${analyticsHead(analytics, consent)}
 ${head}
 ${scripts.map((src) => html`<script type="module" src="${asset(src)}"></script>`)}
 <script type="module" src="${asset('/js/announce.js')}"></script>
@@ -212,6 +234,7 @@ ${announcements ? html`<script type="module" src="${asset('/js/reveal.js')}"></s
 <script type="module" src="${asset('/js/critters.js')}"></script>
 </head>
 <body${user ? html` class="has-tabbar"` : ''}>
+${analyticsEvents(events)}
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-row">

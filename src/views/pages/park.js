@@ -111,7 +111,7 @@ function spotlightCard(n, park) {
   <div class="spotlight-body">
     ${logo ? html`<img class="spotlight-logo" src="/badge-art/${logo[1]}.png" alt="" width="56" height="56" loading="lazy">` : ''}
     <div><h2 id="spotlight-h">${n.name}</h2><p>${n.mission}</p>
-    <p><a href="/go/nonprofit/${n.id}?park=${park.id}" rel="noopener sponsored">Learn more<span class="visually-hidden"> about ${n.name}</span></a></p></div>
+    <p><a href="/go/nonprofit/${n.id}?park=${park.id}" rel="noopener sponsored" data-turbo="false">Learn more<span class="visually-hidden"> about ${n.name}</span></a></p></div>
   </div>
   <p class="spotlight-suggest"><a href="/nonprofits/suggest?city=${park.city_key}">Know a nonprofit that cares for this park?</a></p>
 </aside>`;
@@ -241,7 +241,7 @@ function photosSection({ park, user, csrf, photos, problem }) {
   return html`<section aria-labelledby="photos-h" id="photos">
   <h2 id="photos-h">Photos</h2>
   ${photos.length ? html`<ul class="photo-grid">${photos.map((ph) => html`<li class="photo">
-    <a class="toned" href="/photos/${ph.id}/full"><img src="/photos/${ph.id}/thumb" alt="${ph.caption || `Photo of ${park.name} by ${ph.display_name}`}" width="400" height="400" loading="lazy"></a>
+    <a class="toned" href="/photos/${ph.id}/full" data-turbo="false"><img src="/photos/${ph.id}/thumb" alt="${ph.caption || `Photo of ${park.name} by ${ph.display_name}`}" width="400" height="400" loading="lazy"></a>
     <p class="photo-meta">${ph.caption ? html`${ph.caption}<br>` : ''}<span class="muted photo-by">${avatar({ id: ph.user_id, display_name: ph.display_name, avatar_key: ph.avatar_key }, { size: 20, visible: ph.face })} by ${ph.display_name}</span></p>
     ${ph.hidden ? html`<p class="moderated">Hidden by moderator</p>` : ''}
     ${user && user.id === ph.user_id ? html`<details class="photo-edit"><summary>Edit</summary>

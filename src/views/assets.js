@@ -25,6 +25,10 @@ export function asset(url) {
  * on the page (versioned src) and imported by another script ('./message.js') loads once, fresh.
  */
 let map = null;
+// Turbo's file, with its version in the URL so a new version is never served from a cache.
+const TURBO_VERSION = JSON.parse(fs.readFileSync(path.join(PUBLIC, '..', 'node_modules', '@hotwired', 'turbo', 'package.json'), 'utf8')).version;
+export const TURBO_SRC = `/vendor/turbo/turbo.es2017-esm.js?v=${TURBO_VERSION}`;
+
 export function importMap() {
   if (!map) {
     let files = [];

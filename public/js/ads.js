@@ -5,6 +5,7 @@
 // Tips: "Tips from …" opens a pop-up with the tip (fetched from /tips/:id?embed=1, which counts the
 // view); Escape or Close shuts it. Without JS the link opens the tip's page.
 import { openDialog, el, reducedMotion } from './fx.js';
+import { onPage, visit } from './page.js';
 
 const EVERY_MS = 6000;
 
@@ -55,27 +56,29 @@ export function startSlider(root) {
   }, EVERY_MS);
 }
 
-for (const root of document.querySelectorAll('[data-slider]')) startSlider(root);
+onPage(() => {
+  for (const root of document.querySelectorAll('[data-slider]')) startSlider(root);
 
-for (const link of document.querySelectorAll('a[data-tip]')) {
-  link.addEventListener('click', async (e) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // a new tab gets the page
-    e.preventDefault();
-    let res;
-    try {
-      const url = new URL(link.href);
-      url.searchParams.set('embed', '1');
-      res = await fetch(url, { credentials: 'same-origin' });
-    } catch { res = null; }
-    if (!res?.ok) { window.location.href = link.href; return; }
-    const body = el('div', { class: 'tip-body' });
-    body.innerHTML = await res.text(); // our own server-rendered, escaped markup
-    const closeBtn = el('button', { type: 'button', class: 'btn btn-quiet tip-close' }, 'Close');
-    const box = el('div', { class: 'tip-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tip-h' }, closeBtn, body);
-    const dialog = el('div', { class: 'fx-tip' }, el('div', { class: 'tip-backdrop' }), box);
-    const close = openDialog(dialog, { initial: closeBtn });
-    closeBtn.addEventListener('click', close);
-    dialog.querySelector('.tip-backdrop').addEventListener('click', close);
-    for (const s of dialog.querySelectorAll('[data-slider]')) startSlider(s);
-  });
-}
+  for (const link of document.querySelectorAll('a[data-tip]')) {
+    link.addEventListener('click', async (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // a new tab gets the page
+      e.preventDefault();
+      let res;
+      try {
+        const url = new URL(link.href);
+        url.searchParams.set('embed', '1');
+        res = await fetch(url, { credentials: 'same-origin' });
+      } catch { res = null; }
+      if (!res?.ok) { visit(link.href); return; }
+      const body = el('div', { class: 'tip-body' });
+      body.innerHTML = await res.text(); // our own server-rendered, escaped markup
+      const closeBtn = el('button', { type: 'button', class: 'btn btn-quiet tip-close' }, 'Close');
+      const box = el('div', { class: 'tip-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tip-h' }, closeBtn, body);
+      const dialog = el('div', { class: 'fx-tip' }, el('div', { class: 'tip-backdrop' }), box);
+      const close = openDialog(dialog, { initial: closeBtn });
+      closeBtn.addEventListener('click', close);
+      dialog.querySelector('.tip-backdrop').addEventListener('click', close);
+      for (const s of dialog.querySelectorAll('[data-slider]')) startSlider(s);
+    });
+  }
+});

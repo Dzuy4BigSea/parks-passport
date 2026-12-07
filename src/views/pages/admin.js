@@ -140,7 +140,8 @@ ${result ? html`<div class="notice import-result" role="status" tabindex="-1" da
   <p><strong>${result.added} added, ${result.updated} updated, ${result.unchanged} unchanged, ${result.invalid.length} invalid.</strong></p>
   ${result.invalid.length ? html`<ul>${result.invalid.map((r) => html`<li>Line ${r.line}${r.slug ? html` (${r.slug})` : ''}: ${r.reason}</li>`)}</ul>` : ''}
 </div>` : ''}
-<form method="post" action="/admin/import${cityQ(cityBar)}" class="card-form" enctype="multipart/form-data">
+<!-- Not Turbo forms: these answer with a page, not a redirect (docs/native-apps.md, M54). -->
+<form method="post" action="/admin/import${cityQ(cityBar)}" class="card-form" enctype="multipart/form-data" data-turbo="false">
   ${csrfField(csrf)}
   <div class="field">
     <label for="csv">CSV file</label>
@@ -149,7 +150,7 @@ ${result ? html`<div class="notice import-result" role="status" tabindex="-1" da
   </div>
   <button type="submit" class="btn btn-primary">Import CSV</button>
 </form>
-${seedFile ? html`<form method="post" action="/admin/import/seed${cityQ(cityBar)}" class="card-form">
+${seedFile ? html`<form method="post" action="/admin/import/seed${cityQ(cityBar)}" class="card-form" data-turbo="false">
   ${csrfField(csrf)}
   <p>Or re-import the seed file that ships with the app (<code>seed/cities/${cityBar?.city.key || 'st-pete'}/parks.csv</code>).</p>
   <button type="submit" class="btn">Import the seed parks.csv</button>
@@ -288,7 +289,7 @@ export function adminModeration({ queue, csrf }) {
 <p>The newest photos and reviews shared with pals or the public. Hidden items stay visible to their owner, labeled "Hidden by moderator".</p>
 <h2>Photos</h2>
 ${queue.photos.length ? html`<ul class="mod-list">${queue.photos.map((p) => html`<li${p.hidden ? html` class="is-hidden"` : ''}>
-  <a href="/photos/${p.id}/full"><img src="/photos/${p.id}/thumb" alt="${p.caption || 'Photo'}" width="96" height="96" loading="lazy"></a>
+  <a href="/photos/${p.id}/full" data-turbo="false"><img src="/photos/${p.id}/thumb" alt="${p.caption || 'Photo'}" width="96" height="96" loading="lazy"></a>
   <div><p>${p.caption || html`<span class="muted">No caption</span>`}</p>
     <p class="muted">${p.display_name} (${p.email}) · <a href="${parkPath({ city_key: p.city_key, slug: p.park_slug })}">${p.park_name}</a> · ${p.visibility} · ${dateOf(p.created_at)}${p.hidden ? html` · <strong>Hidden</strong>` : ''}</p>
     ${toggle(`/admin/photos/${p.id}/hidden`, p.hidden, 'photo')}</div>
@@ -342,7 +343,8 @@ ${invites.length ? html`<div class="table-wrap"><table class="admin-table">
   ${input('note', 'Note (optional)', giveValues.note, { hint: 'Shown with the badge. Up to 140 characters.', attrs: html`maxlength="140"` })}
   <p class="hint">It pops up the next time each of them opens the app. Limited editions are numbered in the order the members joined. Anyone who already has the badge is skipped.</p>
   <button type="submit" class="btn btn-pop">Give to ticked members</button>
-  <button type="submit" class="btn" formaction="/admin/messages/compose" formnovalidate>Message ticked members</button>
+  <!-- Not a Turbo submit: compose answers with a page, not a redirect (docs/native-apps.md, M54). -->
+  <button type="submit" class="btn" formaction="/admin/messages/compose" formnovalidate data-turbo="false">Message ticked members</button>
 </form>
 <div class="table-wrap"><table class="admin-table">
   <caption class="visually-hidden">Members</caption>
@@ -409,7 +411,8 @@ ${key.source === 'admin' || key.source === 'unreadable' ? html`<form method="pos
 <section aria-labelledby="test-h">
 <h2 id="test-h">Send a test email</h2>
 ${testError ? html`<p class="notice" role="alert" tabindex="-1" data-announce>${testError}</p>` : ''}
-<form method="post" action="/admin/email/test" class="card-form">
+<!-- Not Turbo forms: these answer with a page, not a redirect (docs/native-apps.md, M54). -->
+<form method="post" action="/admin/email/test" class="card-form" data-turbo="false">
   ${csrfField(csrf)}
   <p>Sends a test message to your address, <strong>${me.email}</strong>, with the settings above.</p>
   <button type="submit" class="btn">Send test email</button>
@@ -508,7 +511,7 @@ ${jobPanel(job, aiAvailable, csrf, q)}
     </div>
     <button type="submit" class="btn btn-primary">Save settings</button>
   </form>
-</section>`, job?.status === 'running' ? { head: html`<meta http-equiv="refresh" content="10">` } : {});
+</section>`, job?.status === 'running' ? { head: html`<meta http-equiv="refresh" content="10"><meta name="turbo-visit-control" content="reload">` } : {});
 }
 
 // Admin › Email › Messages › one email: edit its wording, preview it, send a preview, reset.
@@ -537,7 +540,7 @@ ${sendError ? html`<p class="notice" role="alert" tabindex="-1" data-announce>${
     <h2 id="preview-h">Preview</h2>
     <iframe title="Preview of the ${def.label.toLowerCase()} email" srcdoc="${previewHtml}" loading="lazy"></iframe>
     <div class="actions">
-      <form method="post" action="/admin/email/messages/${kind}/send">${csrfField(csrf)}
+      <form method="post" action="/admin/email/messages/${kind}/send" data-turbo="false">${csrfField(csrf)}
         <button type="submit" class="btn">Send me a preview</button></form>
       ${customized ? html`<form method="post" action="/admin/email/messages/${kind}/reset">${csrfField(csrf)}
         <button type="submit" class="btn btn-quiet">Reset to default wording</button></form>` : ''}

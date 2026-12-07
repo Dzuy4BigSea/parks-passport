@@ -1,16 +1,18 @@
 // Getting your passport (SPEC Flow 11, "Game feel"): right after sign-up the passport cover swings
 // open, your name is stamped in, confetti and Gary. Shown once (the ?welcome=1 flag is dropped from
 // the address). Without JS, or with celebrations off, the passport page is simply there.
-import { celebrationsOn, reducedMotion, burst, buzz, openDialog, el } from './fx.js';
+import { reducedMotion, burst, buzz, openDialog, el, welcomeComing } from './fx.js';
+import { onPage } from './page.js';
 
-const data = document.getElementById('welcome-data');
-const url = new URL(window.location.href);
-if (url.searchParams.has('welcome')) {
-  url.searchParams.delete('welcome');
-  history.replaceState(null, '', url.pathname + url.search + url.hash);
-}
-
-if (data && celebrationsOn()) {
+onPage(() => {
+  const data = document.getElementById('welcome-data');
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('welcome')) {
+    url.searchParams.delete('welcome');
+    // Keep the history entry's state: Turbo keeps its own there.
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  }
+  if (!welcomeComing()) return;
   const name = data.dataset.name || 'Explorer';
   const city = data.dataset.city || '';
   const issued = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
@@ -31,7 +33,7 @@ if (data && celebrationsOn()) {
     el('div', { class: 'welcome-stage' }, book, title,
       el('p', { class: 'welcome-sub' }, 'Your passport is ready. Your first stamp is out there waiting.'), go, gary));
   if (reducedMotion()) dialog.classList.add('is-still');
-  const close = openDialog(dialog, { initial: go });
+  const close = openDialog(dialog, { initial: go, onClose: () => { document.body.dataset.welcomed = '1'; } });
   go.addEventListener('click', close);
   // Open the cover, then stamp the page.
   setTimeout(() => {
@@ -43,4 +45,4 @@ if (data && celebrationsOn()) {
       burst(r.left + r.width / 2, r.top + r.height / 2, { count: 60, spread: 260 });
     }, reducedMotion() ? 0 : 750);
   }, reducedMotion() ? 0 : 450);
-}
+});

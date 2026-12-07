@@ -1,17 +1,16 @@
 // Admin park form: click the map or drag the pin to set latitude/longitude; typing in the
 // fields moves the pin. Without JS the fields still work on their own.
-const el = document.getElementById('pin-map');
-const latInput = document.getElementById('lat');
-const lngInput = document.getElementById('lng');
-// The city the park is in (data-center), else St. Pete.
-const CENTER = (el.dataset.center || '27.7731,-82.64').split(',').map(Number);
+import { onPage } from './page.js';
 
-async function init() {
+async function init(el, latInput, lngInput, keep) {
+  // The city the park is in (data-center), else St. Pete.
+  const CENTER = (el.dataset.center || '27.7731,-82.64').split(',').map(Number);
   const L = await import('/vendor/leaflet/leaflet-src.esm.js');
+  if (!el.isConnected) return;
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', 'Map for placing the park pin');
   const start = latInput.value && lngInput.value ? [Number(latInput.value), Number(lngInput.value)] : null;
-  const map = L.map(el).setView(start || CENTER, start ? 17 : 12);
+  const map = keep(L.map(el).setView(start || CENTER, start ? 17 : 12));
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -39,4 +38,12 @@ async function init() {
   }
 }
 
-if (el && latInput && lngInput) init().catch(() => { el.textContent = 'Map unavailable. Type the coordinates instead.'; });
+onPage(() => {
+  const el = document.getElementById('pin-map');
+  const latInput = document.getElementById('lat');
+  const lngInput = document.getElementById('lng');
+  if (!el || !latInput || !lngInput) return null;
+  let map = null;
+  init(el, latInput, lngInput, (m) => (map = m)).catch(() => { el.textContent = 'Map unavailable. Type the coordinates instead.'; });
+  return () => map?.remove();
+});

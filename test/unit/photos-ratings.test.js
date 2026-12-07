@@ -207,7 +207,7 @@ test('pals feed shows a pal\'s shared photos but not private ones', async () => 
   db.prepare("UPDATE photos SET visibility = 'pals'").run();
   const feed = (await people.ben.c.get('/pals')).body;
   assert.match(feed, /ana<\/a> added a photo of <a class="park-name" href="\/st-pete\/parks\/a-park">A Park/);
-  assert.match(feed, /<a class="toned" href="\/photos\/\d+\/full">/, 'the photo gets the warm site tone');
+  assert.match(feed, /<a class="toned" href="\/photos\/\d+\/full"[^>]*>/, 'the photo gets the warm site tone');
 });
 
 test('deleting an account removes its photos (files too) and ratings', async () => {

@@ -9,7 +9,8 @@ export function consentPage({ csrf, consent, back, saved }) {
 ${saved ? html`<p class="notice" role="status" tabindex="-1" data-announce>Saved.</p>` : ''}
 <p>Essential cookies keep you signed in and protect forms; they're always on. Privacy-friendly visit counts (Umami) use no cookies.
 These settings cover the optional ones. <a href="/privacy#analytics">More about what we collect</a>.</p>
-<form method="post" action="/consent" class="card-form">
+<!-- A full page load (not Turbo), so withdrawn consent applies from scratch (docs/native-apps.md, M54). -->
+<form method="post" action="/consent" class="card-form" data-turbo="false">
   ${csrfField(csrf)}
   <input type="hidden" name="choice" value="custom"><input type="hidden" name="back" value="${back}">
   <fieldset class="radio-group">

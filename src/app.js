@@ -121,11 +121,26 @@ export function buildApp({
   app.register(cookie);
   app.register(authPlugin, { db, now, secureCookies: config.secureCookies });
   app.register(cityContext, { db, secureCookies: config.secureCookies }); // req.city (SPEC Flow 14)
+  // Turbo follows a form's redirect with fetch, which drops its #fragment (…?logged=1#activities), so
+  // the page wouldn't scroll there. For Turbo's requests a short-lived cookie carries the fragment,
+  // and public/js/page.js jumps to it (docs/native-apps.md, M54). Set by hand: this runs after
+  // @fastify/cookie has written its cookies.
+  app.addHook('onSend', async (req, reply, payload) => {
+    if (!req.headers['x-turbo-request-id'] || reply.statusCode < 300 || reply.statusCode >= 400) return payload;
+    const fragment = /#([A-Za-z][\w-]{0,79})$/.exec(String(reply.getHeader('location') || ''))?.[1];
+    if (fragment) reply.header('set-cookie', `pp_jump=${fragment}; Path=/; Max-Age=30; SameSite=Lax${config.secureCookies ? '; Secure' : ''}`);
+    return payload;
+  });
   app.register(fastifyStatic, {
     root: path.join(ROOT, 'public'), prefix: '/', index: false, wildcard: false, maxAge: '1h',
   });
   app.register(fastifyStatic, {
     root: path.join(ROOT, 'node_modules', 'leaflet', 'dist'), prefix: '/vendor/leaflet/',
+    decorateReply: false, maxAge: '30d', immutable: true,
+  });
+  // Turbo (docs/native-apps.md, M54): page changes without full reloads, and what the app shells drive.
+  app.register(fastifyStatic, {
+    root: path.join(ROOT, 'node_modules', '@hotwired', 'turbo', 'dist'), prefix: '/vendor/turbo/',
     decorateReply: false, maxAge: '30d', immutable: true,
   });
 

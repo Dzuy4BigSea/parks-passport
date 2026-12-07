@@ -1,12 +1,14 @@
 // Badge reveal (SPEC Flow 11, "Game feel"): new badges and level-ups from the server-rendered
 // announcements (layout.js) become face-down cards to tap open, one after another: a flip, a shine,
 // confetti and a short buzz. The announcement stays in the page for screen readers and without JS.
-import { celebrationsOn, reducedMotion, burst, buzz, openDialog, el, holoTilt } from './fx.js';
+import { celebrationsOn, reducedMotion, burst, buzz, openDialog, el, holoTilt, welcomeComing } from './fx.js';
+import { onPage, on } from './page.js';
 
-const box = document.querySelector('.announcements');
 const KICKERS = { known: 'Badge unlocked!', hidden: 'Surprise badge!', lucky: 'Lucky find!', level: 'Level up!', gift: 'A gift for you!', limited: 'Limited edition!', team: 'Team goal reached!' };
 
-if (box && celebrationsOn()) {
+onPage(() => {
+  const box = document.querySelector('.announcements');
+  if (!box || !celebrationsOn()) return;
   const items = [...box.querySelectorAll('.announce')].map((a) => {
     const strong = a.querySelector('strong');
     const title = (strong?.textContent || '').replace(/^New badge:\s*/, '').trim();
@@ -28,16 +30,16 @@ if (box && celebrationsOn()) {
     .sort((a, b) => Boolean(a.howto) - Boolean(b.howto));
   if (!items.length) {
     // nothing to show
-  } else if (document.querySelector('[data-messages]')) {
+  } else if (document.querySelector('[data-messages]') && !document.body.dataset.messagesDone) {
     // Messages from the team (message.js) go first; the badges they brought come right after.
-    document.addEventListener('pp:messages-done', () => show(items), { once: true });
-  } else if (document.querySelector('.fx-welcome')) {
+    on(document, 'pp:messages-done', () => show(items), { once: true });
+  } else if (welcomeComing()) {
     // The passport opening goes first; the badges come right after it.
-    document.addEventListener('fx:closed', () => show(items), { once: true });
+    on(document, 'fx:closed', () => show(items), { once: true });
   } else {
     show(items);
   }
-}
+});
 
 function show(items) {
   let index = 0;
