@@ -531,6 +531,10 @@ Done when:
       The park list does the same: a plain list that sorts itself nearest first on load (St. Pete's
       list opened in Lakeland) becomes the nearest city's list, unless you said "Not now" to that
       city's offer; "Sort by nearest" sorts the list you're on.
+      While it looks, a small map with a magnifying glass searching it sits over the list (or the
+      page) with "Finding the park closest to you…", and the parks under it are dimmed and can't be
+      tapped, so nobody picks the first park before the list re-sorts. It waits for a yes to the
+      browser's question, goes away on a no or after 20 seconds, and holds still with reduced motion.
       The position travels in that page's URL only, rounded to about 100 m, and analytics drop the
       query string.
 - [ ] **Away from home:** signed in, when the home page is opened near another listed city by IP
