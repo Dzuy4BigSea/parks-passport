@@ -76,7 +76,7 @@ Legend: ✅ ready as is · 🟡 works but needs adjusting for the app · 🔴 mu
 |---|---|---|
 | Server rendering, one layout | ✅ | `layout()` gets an `app` flag: no site header, footer or cookie banner inside the app. |
 | Form responses (422 / redirect) | ✅ | Already Turbo-compatible. |
-| Page scripts (34 files in `public/js`) | 🟡 | Biggest web job. They're ES modules that run their setup when loaded. Under Turbo a module runs **once per app session**, not once per page, so each needs an `init` that runs on every `turbo:load` and cleans up on `turbo:before-cache` (Leaflet maps especially: `home-map`, `park-map`, `passport-map`, `explore`, `pin-picker`). Mechanical, but it touches every script, so the e2e suite is the safety net. |
+| Page scripts (33 files in `public/js`) | 🟡 | Biggest web job. They're ES modules that run their setup when loaded. Under Turbo a module runs **once per app session**, not once per page, so each needs an `init` that runs on every `turbo:load` and cleans up on `turbo:before-cache` (Leaflet maps especially: `home-map`, `park-map`, `passport-map`, `explore`, `pin-picker`). Mechanical, but it touches every script, so the e2e suite is the safety net. |
 | Page weight | 🟡 | Turbo adds roughly 25 KB gzipped. Recheck the Lighthouse ≥ 90 budget. Turbo also makes the website itself feel faster. |
 | Session cookie | ✅ | Persistent (30 days), `SameSite=Lax`, so it survives the app being closed. Android's cookie store needs a flush when the app goes to the background (shell code). |
 | Offline | 🟡 | No service worker. The shell needs its own "You're offline, try again" screen; a blank web view is a review rejection. Offline stamping is out of scope. |
@@ -150,7 +150,7 @@ Each milestone follows PLAN.md's rules: its checks pass in CI, then `qa-reviewer
 M54 to M57 are website changes that ship to the web first and help there too.
 
 ### M54: Turbo on the website (S–M)
-- Vendor Turbo into the import map. Add a small `onPage(init)` helper and convert all 34 scripts
+- Vendor Turbo into the import map. Add a small `onPage(init)` helper and convert all 33 scripts
   to it; Leaflet maps are torn down before Turbo caches a page.
 - Check: the full e2e and axe suites pass with Turbo on; a new e2e test goes Home → park →
   stamp → passport → back and confirms each page's scripts ran (maps drawn, buttons wired) and
