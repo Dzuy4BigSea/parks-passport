@@ -21,11 +21,18 @@ form?.addEventListener('submit', () => clearTimeout(pending));
 
 const parks = mapEl ? JSON.parse(mapEl.dataset.parks || '[]') : [];
 const near = mapEl?.dataset.near ? JSON.parse(mapEl.dataset.near) : null;
+const view = (() => {
+  const [lat, lng, zoom] = (new URLSearchParams(location.search).get('view') || '').split(',').map(Number);
+  return [lat, lng, zoom].every(Number.isFinite) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng, zoom } : null;
+})();
+const CITY_ZOOM = 11; // closer than this, the map is looking at a city rather than a region
 const cards = new Map([...(list?.querySelectorAll('.park-card') || [])].map((c) => [c.dataset.slug, c]));
 let map = null;
 let L = null;
 const markers = new Map();
 let active = null;
+// Arrived by dragging the map here: the phone card strip doesn't pan it away until you swipe.
+let holdView = Boolean(view);
 
 function setActive(slug, { from } = {}) {
   if (active === slug) return;
@@ -37,7 +44,7 @@ function setActive(slug, { from } = {}) {
   m?.setZIndexOffset(1000);
   card?.classList.add('is-active');
   if (from === 'pin' && card) card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
-  if (from === 'strip' && m && map) map.panTo(m.getLatLng(), { animate: true });
+  if (from === 'strip' && m && map && !holdView) map.panTo(m.getLatLng(), { animate: true });
 }
 
 async function initMap() {
@@ -92,11 +99,45 @@ async function initMap() {
   if (near) {
     L.circleMarker([near.lat, near.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#5b4bd6', fillOpacity: 1, className: 'you-are-here' })
       .addTo(map).bindTooltip('You are here');
+  }
+  if (view) {
+    map.setView([view.lat, view.lng], view.zoom);
+  } else if (near) {
     const closest = parks.slice(0, 6).map((p) => [p.lat, p.lng]);
     map.fitBounds(L.latLngBounds([[near.lat, near.lng], ...closest]), { padding: [40, 40], maxZoom: 15 });
   } else {
     map.fitBounds(L.latLngBounds(parks.map((p) => [p.lat, p.lng])), { padding: [24, 24], maxZoom: 15 });
   }
+  // The move that ends a drag, once it has glided to a stop (inertia); zooming alone doesn't count.
+  let dragged = false;
+  map.on('dragstart', () => { dragged = true; });
+  map.on('moveend', () => { if (dragged) { dragged = false; followMap(); } });
+}
+
+// Drag the map out of this city and onto another city's parks (north from St. Pete to Clearwater)
+// and the list becomes that city's, with the map left where you put it: no "Search this area"
+// button to press. Only a drag does it (not zooming), at city zoom, when the map's center is on
+// another city's parks and this city has none close by (GET /city/at decides, from every park, so
+// overlapping packs like Gulfport's parks inside St. Pete don't flip). Over open water, or zoomed
+// out, the list stays as it is.
+let asking = null;
+
+async function followMap() {
+  const c = map.getCenter();
+  const zoom = map.getZoom();
+  asking?.abort();
+  if (zoom < CITY_ZOOM) return;
+  asking = new AbortController();
+  try {
+    const res = await fetch(`/city/at?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}&from=${encodeURIComponent(location.pathname.split('/')[1])}`, { signal: asking.signal, headers: { Accept: 'application/json' } });
+    const { city } = await res.json();
+    if (!city || location.pathname === city.url) return;
+    // A fresh list: the search, filters and distance sort were for the city you left (and could
+    // leave the new one empty, with no map to keep dragging).
+    const status = document.getElementById('near-me-status');
+    if (status) status.textContent = `Showing ${city.name} parks…`;
+    location.assign(`${city.url}?view=${c.lat.toFixed(4)},${c.lng.toFixed(4)},${zoom}`);
+  } catch { /* aborted by the next move, or offline: the list stays */ }
 }
 
 // Card hover/focus lights up its pin (desktop list beside the map).
@@ -121,6 +162,7 @@ function setMapView(on) {
           if (hit && root.classList.contains('show-map')) setActive(hit.target.dataset.slug, { from: 'strip' });
         }, { root: list, threshold: [0.6] });
         for (const card of cards.values()) stripObserver.observe(card);
+        list.addEventListener('scroll', () => { holdView = false; }, { once: true, passive: true });
       }
     }).catch(() => { mapEl.textContent = 'Map unavailable.'; });
   }
@@ -128,6 +170,8 @@ function setMapView(on) {
 if (toggle && mapEl && parks.length) {
   toggle.hidden = false;
   toggle.addEventListener('click', () => setMapView(!root.classList.contains('show-map')));
+  // Arrived by dragging the map here: keep showing the map on phones too.
+  if (view && !wide.matches) setMapView(true);
 }
 
 // Desktop: start the map once the page has loaded, so it never competes with the list.

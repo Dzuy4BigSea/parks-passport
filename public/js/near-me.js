@@ -58,7 +58,8 @@ if (button && form && 'geolocation' in navigator) {
   // Only the plain list sorts itself: not a search, a filter, or a list that's already sorted.
   const params = new URLSearchParams(location.search);
   // sort=az: "Clear" after a distance sort means A–Z, so the list doesn't re-sort itself.
-  const plain = !['lat', 'lng', 'q', 'cat', 'unvisited', 'saved', 'pals', 'sort'].some((k) => params.has(k));
+  // view: the map was dragged to this city, which mustn't send you back to the one you're in.
+  const plain = !['lat', 'lng', 'q', 'cat', 'unvisited', 'saved', 'pals', 'sort', 'view'].some((k) => params.has(k));
   if (plain) {
     const ask = (permission = null) => sortByNearest({ auto: true, permission });
     if (navigator.permissions?.query) {
