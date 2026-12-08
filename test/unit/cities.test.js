@@ -682,6 +682,11 @@ test('the park map dragged onto another city: GET /city/at names the city of the
   assert.equal(await at('lat=27.7&lng=-83.3'), null);
   assert.equal(await at('lat=abc&lng=-82.7'), null);
   assert.equal(await at(''), null);
+  // From St. Pete: Clearwater still; but Chase Park in Gulfport (a Gulf Beaches park inside St. Pete,
+  // with St. Pete parks around it) keeps the St. Pete list, so overlapping packs don't flip.
+  assert.equal((await at('lat=27.963&lng=-82.773&from=st-pete')).key, 'clearwater');
+  assert.equal((await at('lat=27.743&lng=-82.706')).key, 'gulf-beaches');
+  assert.equal(await at('lat=27.743&lng=-82.706&from=st-pete'), null);
   // The list it lands on (?view=) doesn't offer the city you dragged away from.
   const sam = await member(app, 'drag@example.com');
   assert.match((await sam.get('/clearwater/parks?lat=27.771&lng=-82.638')).body, /Looks like you're near St\. Pete/);

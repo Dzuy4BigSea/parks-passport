@@ -540,12 +540,14 @@ Done when:
 - [ ] **The map follows you to the next city:** dragging the park list's map out of its city and onto
       another listed city's parks (north from St. Pete to Clearwater) opens that city's list on its
       own, with no "Search this area" button or question, and the map stays where it was left
-      (`?view=lat,lng,zoom`; phones stay on the map). It switches once none of the list's parks are
-      in the middle half of the map, the map is zoomed in to city level (11+), and a park of the other
-      city is within 5 km of the map's center (`GET /city/at`, the same "nearest park" rule as above),
-      so open water or a zoomed-out view leaves the list alone. Amenity and "Not visited yet", "Want
-      to go" and "Stamped by a pal" filters carry over; the name search and the distance sort don't.
-      That page doesn't offer the city you dragged away from or sort itself back to where you are.
+      (`?view=lat,lng,zoom`; phones stay on the map there until you swipe the cards). Only a drag
+      does it, never zooming, and only at city zoom (11+), when a park of the other city is within
+      5 km of the map's center (`GET /city/at`, the same "nearest park" rule as above) and the city
+      you're on has no park within 2 km of it (from all its parks, not a filtered list), so
+      overlapping packs (Gulfport's parks inside St. Pete, a county around its cities) don't flip
+      and open water or a zoomed-out view leaves the list alone. The new list starts fresh: no
+      search, filters or distance sort from the city you left (they could leave it empty, with no
+      map). That page doesn't offer the city you dragged away from or sort itself back to where you are.
       The map's center is not your position: it's never stored or logged.
 - [ ] **Away from home:** signed in, when the home page is opened near another listed city by IP
       only (no device location) within 160 km, it says "You're near Westminster. Explore its parks

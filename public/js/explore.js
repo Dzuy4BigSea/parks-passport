@@ -21,9 +21,8 @@ form?.addEventListener('submit', () => clearTimeout(pending));
 
 const parks = mapEl ? JSON.parse(mapEl.dataset.parks || '[]') : [];
 const near = mapEl?.dataset.near ? JSON.parse(mapEl.dataset.near) : null;
-const params = new URLSearchParams(location.search);
 const view = (() => {
-  const [lat, lng, zoom] = (params.get('view') || '').split(',').map(Number);
+  const [lat, lng, zoom] = (new URLSearchParams(location.search).get('view') || '').split(',').map(Number);
   return [lat, lng, zoom].every(Number.isFinite) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng, zoom } : null;
 })();
 const CITY_ZOOM = 11; // closer than this, the map is looking at a city rather than a region
@@ -32,6 +31,8 @@ let map = null;
 let L = null;
 const markers = new Map();
 let active = null;
+// Arrived by dragging the map here: the phone card strip doesn't pan it away until you swipe.
+let holdView = Boolean(view);
 
 function setActive(slug, { from } = {}) {
   if (active === slug) return;
@@ -43,7 +44,7 @@ function setActive(slug, { from } = {}) {
   m?.setZIndexOffset(1000);
   card?.classList.add('is-active');
   if (from === 'pin' && card) card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
-  if (from === 'strip' && m && map) map.panTo(m.getLatLng(), { animate: true });
+  if (from === 'strip' && m && map && !holdView) map.panTo(m.getLatLng(), { animate: true });
 }
 
 async function initMap() {
@@ -107,33 +108,35 @@ async function initMap() {
   } else {
     map.fitBounds(L.latLngBounds(parks.map((p) => [p.lat, p.lng])), { padding: [24, 24], maxZoom: 15 });
   }
-  map.on('moveend', followMap);
+  // The move that ends a drag, once it has glided to a stop (inertia); zooming alone doesn't count.
+  let dragged = false;
+  map.on('dragstart', () => { dragged = true; });
+  map.on('moveend', () => { if (dragged) { dragged = false; followMap(); } });
 }
 
 // Drag the map out of this city and onto another city's parks (north from St. Pete to Clearwater)
 // and the list becomes that city's, with the map left where you put it: no "Search this area"
-// button to press. That's when none of this list's parks are left in the middle of the map and its
-// center is on another city's parks (GET /city/at). Zoomed out past a city, or over open water,
-// the list stays as it is. Packs overlap (Pinellas County holds St. Pete), so it goes by parks, not bounds.
+// button to press. Only a drag does it (not zooming), at city zoom, when the map's center is on
+// another city's parks and this city has none close by (GET /city/at decides, from every park, so
+// overlapping packs like Gulfport's parks inside St. Pete don't flip). Over open water, or zoomed
+// out, the list stays as it is.
 let asking = null;
 
 async function followMap() {
   const c = map.getCenter();
   const zoom = map.getZoom();
-  const middle = map.getBounds().pad(-0.25);
   asking?.abort();
-  if (zoom < CITY_ZOOM || parks.some((p) => middle.contains([p.lat, p.lng]))) return;
+  if (zoom < CITY_ZOOM) return;
   asking = new AbortController();
   try {
-    const res = await fetch(`/city/at?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}`, { signal: asking.signal, headers: { Accept: 'application/json' } });
+    const res = await fetch(`/city/at?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}&from=${encodeURIComponent(location.pathname.split('/')[1])}`, { signal: asking.signal, headers: { Accept: 'application/json' } });
     const { city } = await res.json();
     if (!city || location.pathname === city.url) return;
-    // Filters carry over; the name search and the distance sort belong to the city you left.
-    const next = new URLSearchParams();
-    for (const [k, v] of params) if (['cat', 'unvisited', 'saved', 'pals'].includes(k)) next.append(k, v);
+    // A fresh list: the search, filters and distance sort were for the city you left (and could
+    // leave the new one empty, with no map to keep dragging).
     const status = document.getElementById('near-me-status');
     if (status) status.textContent = `Showing ${city.name} parks…`;
-    location.assign(`${city.url}?${next}${next.size ? '&' : ''}view=${c.lat.toFixed(4)},${c.lng.toFixed(4)},${zoom}`);
+    location.assign(`${city.url}?view=${c.lat.toFixed(4)},${c.lng.toFixed(4)},${zoom}`);
   } catch { /* aborted by the next move, or offline: the list stays */ }
 }
 
@@ -159,6 +162,7 @@ function setMapView(on) {
           if (hit && root.classList.contains('show-map')) setActive(hit.target.dataset.slug, { from: 'strip' });
         }, { root: list, threshold: [0.6] });
         for (const card of cards.values()) stripObserver.observe(card);
+        list.addEventListener('scroll', () => { holdView = false; }, { once: true, passive: true });
       }
     }).catch(() => { mapEl.textContent = 'Map unavailable.'; });
   }
