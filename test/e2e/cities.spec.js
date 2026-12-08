@@ -195,3 +195,27 @@ test.describe('location not allowed', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 });
+
+test('dragging the park map north from St. Pete lands on Clearwater\'s list, no button to press', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/st-pete/parks?sort=az');
+  const map = page.locator('#explore-map');
+  await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
+  // Drag the map down (north) a few km at a time; on the way it may pass through Pinellas County's parks.
+  for (let i = 0; i < 30 && !/\/clearwater\/parks/.test(page.url()); i++) {
+    await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
+    const box = await map.boundingBox();
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + 300, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+  }
+  await expect(page).toHaveURL(/\/clearwater\/parks\?view=[\d.]+,-[\d.]+,\d+$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clearwater parks');
+  await expect(page.locator('.city-suggest')).toHaveCount(0);
+  // The map stays where it was left, and staying put doesn't move the list again.
+  await page.waitForTimeout(800);
+  await expect(page).toHaveURL(/\/clearwater\/parks\?view=/);
+});

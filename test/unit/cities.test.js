@@ -670,3 +670,20 @@ test('Gulf Beaches: each park says which town (or the County) runs it; the pack 
     ['Madeira Beach Access', 'Pinellas County', 'https://pinellas.gov/madeira-beach-access/']]);
   assert.equal(out[1].categories, 'beach');
 });
+
+test('the park map dragged onto another city: GET /city/at names the city of the park nearest the map center', async () => {
+  const { app } = citiesApp();
+  const c = client(app);
+  const at = async (q) => { const r = await c.get(`/city/at?${q}`); assert.equal(r.statusCode, 200); return JSON.parse(r.body).city; };
+  // Crest Lake Park, Clearwater; downtown St. Pete.
+  assert.deepEqual(await at('lat=27.963&lng=-82.773'), { key: 'clearwater', name: 'Clearwater', url: '/clearwater/parks' });
+  assert.equal((await at('lat=27.771&lng=-82.638')).key, 'st-pete');
+  // Open Gulf, far from every park; bad or missing coordinates: no city, so the list stays.
+  assert.equal(await at('lat=27.7&lng=-83.3'), null);
+  assert.equal(await at('lat=abc&lng=-82.7'), null);
+  assert.equal(await at(''), null);
+  // The list it lands on (?view=) doesn't offer the city you dragged away from.
+  const sam = await member(app, 'drag@example.com');
+  assert.match((await sam.get('/clearwater/parks?lat=27.771&lng=-82.638')).body, /Looks like you're near St\. Pete/);
+  assert.doesNotMatch((await sam.get('/clearwater/parks?lat=27.771&lng=-82.638&view=27.963,-82.773,13')).body, /Looks like you're near/);
+});

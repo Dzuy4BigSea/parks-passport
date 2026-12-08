@@ -21,6 +21,12 @@ form?.addEventListener('submit', () => clearTimeout(pending));
 
 const parks = mapEl ? JSON.parse(mapEl.dataset.parks || '[]') : [];
 const near = mapEl?.dataset.near ? JSON.parse(mapEl.dataset.near) : null;
+const params = new URLSearchParams(location.search);
+const view = (() => {
+  const [lat, lng, zoom] = (params.get('view') || '').split(',').map(Number);
+  return [lat, lng, zoom].every(Number.isFinite) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng, zoom } : null;
+})();
+const CITY_ZOOM = 11; // closer than this, the map is looking at a city rather than a region
 const cards = new Map([...(list?.querySelectorAll('.park-card') || [])].map((c) => [c.dataset.slug, c]));
 let map = null;
 let L = null;
@@ -92,11 +98,43 @@ async function initMap() {
   if (near) {
     L.circleMarker([near.lat, near.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#5b4bd6', fillOpacity: 1, className: 'you-are-here' })
       .addTo(map).bindTooltip('You are here');
+  }
+  if (view) {
+    map.setView([view.lat, view.lng], view.zoom);
+  } else if (near) {
     const closest = parks.slice(0, 6).map((p) => [p.lat, p.lng]);
     map.fitBounds(L.latLngBounds([[near.lat, near.lng], ...closest]), { padding: [40, 40], maxZoom: 15 });
   } else {
     map.fitBounds(L.latLngBounds(parks.map((p) => [p.lat, p.lng])), { padding: [24, 24], maxZoom: 15 });
   }
+  map.on('moveend', followMap);
+}
+
+// Drag the map out of this city and onto another city's parks (north from St. Pete to Clearwater)
+// and the list becomes that city's, with the map left where you put it: no "Search this area"
+// button to press. That's when none of this list's parks are left in the middle of the map and its
+// center is on another city's parks (GET /city/at). Zoomed out past a city, or over open water,
+// the list stays as it is. Packs overlap (Pinellas County holds St. Pete), so it goes by parks, not bounds.
+let asking = null;
+
+async function followMap() {
+  const c = map.getCenter();
+  const zoom = map.getZoom();
+  const middle = map.getBounds().pad(-0.25);
+  asking?.abort();
+  if (zoom < CITY_ZOOM || parks.some((p) => middle.contains([p.lat, p.lng]))) return;
+  asking = new AbortController();
+  try {
+    const res = await fetch(`/city/at?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}`, { signal: asking.signal, headers: { Accept: 'application/json' } });
+    const { city } = await res.json();
+    if (!city || location.pathname === city.url) return;
+    // Filters carry over; the name search and the distance sort belong to the city you left.
+    const next = new URLSearchParams();
+    for (const [k, v] of params) if (['cat', 'unvisited', 'saved', 'pals'].includes(k)) next.append(k, v);
+    const status = document.getElementById('near-me-status');
+    if (status) status.textContent = `Showing ${city.name} parks…`;
+    location.assign(`${city.url}?${next}${next.size ? '&' : ''}view=${c.lat.toFixed(4)},${c.lng.toFixed(4)},${zoom}`);
+  } catch { /* aborted by the next move, or offline: the list stays */ }
 }
 
 // Card hover/focus lights up its pin (desktop list beside the map).
@@ -128,6 +166,8 @@ function setMapView(on) {
 if (toggle && mapEl && parks.length) {
   toggle.hidden = false;
   toggle.addEventListener('click', () => setMapView(!root.classList.contains('show-map')));
+  // Arrived by dragging the map here: keep showing the map on phones too.
+  if (view && !wide.matches) setMapView(true);
 }
 
 // Desktop: start the map once the page has loaded, so it never competes with the list.

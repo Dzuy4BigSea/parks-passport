@@ -26,6 +26,7 @@ import { weeklyStreak, visitDates } from './domain/engagement.js';
 import { homeData } from './domain/home.js';
 import { garyTip } from './views/gary.js';
 import { parseLatLng } from './domain/geo.js';
+import { cityPath } from './views/urls.js';
 import { localDate } from './domain/time.js';
 import { authPlugin } from './lib/auth.js';
 import parkRoutes from './routes/parks.js';
@@ -86,6 +87,8 @@ export function buildApp({
   // app.track(userId, name, params): an analytics event for the user's next page (see lib/analytics.js).
   app.decorate('theme', () => getTheme(db)); // the default city (emails); pages use req.city
   const SUGGEST_WITHIN_M = NEAR_CITY_M; // offer a city this close (the home page and city links)
+  // The park map follows a drag to the city whose park is this close to its center (GET /city/at).
+  const MAP_CITY_M = 5000;
   const AWAY_COOKIE = 'pp_away'; // "Not now" for a day
   app.decorate('geoip', geoip); // lib/geoip.js: { lookup(ip) } or null (nearest-city suggestion off)
   app.decorate('themeAi', themeAi); // Admin › City theme generator (lib/theme-ai.js); null = off
@@ -263,6 +266,15 @@ export function buildApp({
     // Back to the page it was dismissed on (a local path only), else home.
     const back = String(req.body.back || '');
     return reply.redirect(/^\/(?![/\\])/.test(back) ? back : '/', 303);
+  });
+  // The park map dragged out of its city (public/js/explore.js): the listed city whose park is
+  // nearest the map's center, when one is within MAP_CITY_M, so the list follows the map there.
+  // The point is the map's center, not the member's position; it's never stored or logged.
+  app.get('/city/at', async (req, reply) => {
+    const near = nearestCity(db, parseLatLng(req.query.lat, req.query.lng));
+    const city = near && near.distance_m <= MAP_CITY_M ? near.city : null;
+    return reply.header('Cache-Control', 'no-store')
+      .send({ city: city ? { key: city.key, name: city.name, url: cityPath(city, '/parks') } : null });
   });
   app.get('/:city', async (req, reply) => (req.cityFromUrl ? home(req, reply, req.city) : reply.callNotFound()));
   app.get('/privacy', async (req, reply) => reply.page(privacyPage()));
