@@ -216,14 +216,14 @@ test.describe('location not allowed', () => {
   });
 });
 
-test('dragging the park map north from St. Pete lands on Clearwater\'s list, no button to press', async ({ page }) => {
+test('dragging the park map north from Largo lands on Clearwater\'s list, no button to press', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/st-pete/parks?sort=az');
+  await page.goto('/largo/parks?sort=az');
   const map = page.locator('#explore-map');
   await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
   // Marks that only survive if the page never reloads and the map is never rebuilt.
   await page.evaluate(() => { window.__samePage = true; document.querySelector('#explore-map').dataset.kept = '1'; });
-  // Drag the map down (north) a few km at a time; on the way it may pass through Pinellas County's parks.
+  // Drag the map down (north) a few km at a time; due north of St. Pete is Pinellas Park, then Safety Harbor, so start in Largo.
   for (let i = 0; i < 30 && !/\/clearwater\/parks/.test(page.url()); i++) {
     await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
     const box = await map.boundingBox();
@@ -245,13 +245,13 @@ test('dragging the park map north from St. Pete lands on Clearwater\'s list, no 
   await expect(page.locator('#near-me-status')).toHaveText('Now showing Clearwater parks.');
   await expect(page.locator('.park-card h2', { hasText: 'Crest Lake Park' })).toHaveCount(1);
   await expect(map.locator('.xpin:not(.xpin-other)[title^="Crest Lake Park"]')).toHaveCount(1); // now one of the list's own
-  await expect(map.locator('.xpin-other[title*="(St. Pete)"]').first()).toBeAttached(); // and St. Pete's turned grey
+  await expect(map.locator('.xpin-other[title*="(Largo)"]').first()).toBeAttached(); // and Largo's turned grey
   // The map stays where it was left, and staying put doesn't move the list again.
   await page.waitForTimeout(800);
   await expect(page).toHaveURL(/\/clearwater\/parks\?view=/);
-  // Back goes to St. Pete's list.
+  // Back goes to Largo's list.
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('St. Pete parks');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Largo parks');
 });
 
 test('zooming the park map never changes city, and a phone arriving by drag keeps the map where it was', async ({ page }) => {
