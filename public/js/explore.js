@@ -112,6 +112,50 @@ async function initMap() {
   let dragged = false;
   map.on('dragstart', () => { dragged = true; });
   map.on('moveend', () => { if (dragged) { dragged = false; followMap(); } });
+  map.on('moveend', () => { clearTimeout(othersSoon); othersSoon = setTimeout(showOthers, 250); });
+  showOthers();
+}
+
+// Zillow-style: wherever the map goes, every city's parks in view get pins (GET /city/parks), so
+// dragging St. Pete's map north shows Clearwater's parks right away. They're a softer color than
+// this list's own pins and open the park in its city. Zoomed out past a region, they're cleared.
+const OTHERS_ZOOM = 9;
+const others = new Map(); // park url -> marker
+let othersSoon = null;
+let othersAsk = null;
+
+function otherPin(p) {
+  const icon = L.divIcon({
+    className: `pin xpin xpin-other ${p.stamped ? 'pin-stamped' : 'pin-unstamped'}`,
+    html: p.stamped ? '✓' : '<span class="xpin-dot"></span>', iconSize: [24, 24], iconAnchor: [12, 12],
+  });
+  const m = L.marker([p.lat, p.lng], { icon, title: `${p.name} (${p.city}): ${p.stamped ? 'stamped' : 'not yet'}`, alt: p.name, riseOnHover: true, keyboard: false, zIndexOffset: -500 });
+  const box = document.createElement('div');
+  box.className = 'map-pop';
+  const area = document.createElement('p');
+  area.className = 'map-pop-area';
+  area.textContent = p.city;
+  const link = document.createElement('a');
+  link.href = p.url;
+  link.textContent = p.name;
+  box.append(area, link);
+  if (p.stamped !== undefined) { const meta = document.createElement('p'); meta.textContent = p.stamped ? '✓ Stamped' : 'Not stamped yet'; box.append(meta); }
+  return m.bindPopup(box, { closeButton: false, offset: [0, -6] });
+}
+
+async function showOthers() {
+  othersAsk?.abort();
+  if (map.getZoom() < OTHERS_ZOOM) { for (const m of others.values()) m.remove(); others.clear(); return; }
+  const b = map.getBounds().pad(0.1);
+  othersAsk = new AbortController();
+  try {
+    const q = new URLSearchParams({ minLat: b.getSouth().toFixed(3), maxLat: b.getNorth().toFixed(3), minLng: b.getWest().toFixed(3), maxLng: b.getEast().toFixed(3), from: location.pathname.split('/')[1] });
+    const res = await fetch(`/city/parks?${q}`, { signal: othersAsk.signal, headers: { Accept: 'application/json' } });
+    const { parks: found } = await res.json();
+    const keep = new Set(found.map((p) => p.url));
+    for (const [url, m] of others) if (!keep.has(url)) { m.remove(); others.delete(url); }
+    for (const p of found) if (!others.has(p.url)) others.set(p.url, otherPin(p).addTo(map));
+  } catch { /* aborted by the next move, or offline: the pins stay as they were */ }
 }
 
 // Drag the map out of this city and onto another city's parks (north from St. Pete to Clearwater)
