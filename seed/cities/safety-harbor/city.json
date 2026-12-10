@@ -1,7 +1,7 @@
 {
   "key": "safety-harbor",
   "name": "Safety Harbor",
-  "tagline": "Home of the Springs",
+  "tagline": "On Old Tampa Bay",
   "sort": 18,
   "listed": true,
   "time_zone": "America/New_York",
@@ -19,7 +19,7 @@
     "short": "Safety Harbor",
     "place": "Safety Harbor, Florida",
     "official": "the City of Safety Harbor",
-    "gary": "I walk Main Street to the pier at Marina Park, say hello to the big oak at Baranoff Park, then watch the sunset over Old Tampa Bay.",
+    "gary": "I walk Main Street to the pier, say hello to the big oak at Baranoff Park, and I'm back on the pier at dawn for the sunrise over Old Tampa Bay.",
     "description": "Check in at every Safety Harbor, Florida park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
     "search_examples": "Marina Park, Baranoff, Folly Farm…",
     "made_for": "Safety Harbor, Florida"
@@ -50,7 +50,7 @@
     {
       "slug": "pier",
       "name": "The pier",
-      "blurb": "Marina Park's pier reaches out into Old Tampa Bay.",
+      "blurb": "The pier at Veterans Memorial Park & Marina reaches out into Old Tampa Bay.",
       "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 28h32\"/><path d=\"M8 28v12M16 28v12M24 28v12M32 28v12\"/><path d=\"M36 28l6-6\"/><path d=\"M4 40c4 0 4-2 8-2s4 2 8 2\"/></svg>"
     },
     {

@@ -476,7 +476,7 @@ test('Largo, Pinellas Park, Seminole and Safety Harbor: each City\'s own parks, 
   assert.equal(await manager('/largo/parks/largo-central-park'), 'the City of Largo');
   assert.equal(await manager('/pinellas-park/parks/sparkle-lake-park'), 'the City of Pinellas Park');
   assert.equal(await manager('/seminole/parks/blossom-lake-park'), 'the City of Seminole');
-  assert.equal(await manager('/safety-harbor/parks/marina-park-and-veterans-park'), 'the City of Safety Harbor');
+  assert.equal(await manager('/safety-harbor/parks/veterans-memorial-park-and-marina'), 'the City of Safety Harbor');
   const cityOf = (slug) => db.prepare('SELECT c.key FROM parks p JOIN city_themes c ON c.id = p.city_id WHERE p.slug = ?').pluck().all(slug);
   assert.deepEqual(cityOf('philippe-park'), ['clearwater']); // already stamped there
   assert.deepEqual(cityOf('lake-seminole-park'), ['st-pete']);

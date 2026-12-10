@@ -82,7 +82,7 @@ for (const [key, name, count, park, parkName] of [
   ['largo', 'Largo', 16, 'largo-central-park', 'Largo Central Park'],
   ['pinellas-park', 'Pinellas Park', 16, 'freedom-lake-park', 'Freedom Lake Park'],
   ['seminole', 'Seminole', 4, 'blossom-lake-park', 'Blossom Lake Park'],
-  ['safety-harbor', 'Safety Harbor', 11, 'marina-park-and-veterans-park', 'Marina Park & Veterans Park'],
+  ['safety-harbor', 'Safety Harbor', 11, 'veterans-memorial-park-and-marina', 'Veterans Memorial Park & Marina'],
 ]) {
   test(`${name}: the landing page, ${count} parks and a park page are axe clean at 375 px; the City runs them`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });

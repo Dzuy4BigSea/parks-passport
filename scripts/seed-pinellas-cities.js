@@ -36,7 +36,8 @@ const NAMES = {
   'Freedom Lake Park & Dog Park': 'Freedom Lake Park',
   'Helen S Howarth Park & Equestrian Trail & Dog Park': 'Helen S. Howarth Park',
   'Baranoff Park/ Art Park': 'Baranoff Park & Art Park',
-  'Marina Park / Veterans Memorial Park': 'Marina Park & Veterans Park',
+  'Marina Park / Veterans Memorial Park': "Veterans Memorial Park & Marina", // the pier; the City's name
+  'Largo Soccer Complex': 'Belcher Soccer Complex',
   'Bayshore Linear Greenway Recreational Trail': 'Bayshore Linear Greenway',
   'Seminole Water Front Park': 'Waterfront Park',
   'Seminole Tennis Club Park': 'Tennis Club Park',
@@ -49,7 +50,7 @@ const EXTRA = {
   'Seminole Tennis Club Park': ['tennis'],
 };
 // Seminole's park pages moved; its parks list is one page.
-const URLS = { seminole: 'https://www.myseminole.com/347/Parks' };
+const URLS = { seminole: 'https://www.myseminole.com/347/Parks', 'Belcher Soccer Complex': 'https://www.largo.com/facility_detail_T64_R81.php' };
 // Yes/no amenity fields -> our categories (src/domain/categories.js).
 const AMENITIES = {
   RESTROOM: 'restrooms', PICNIC: 'picnic-shelter', PLAYGROUND: 'playground', HIKING: 'trails', BOATING: 'water-access',
@@ -95,7 +96,7 @@ export function rowsFrom(features, others = []) {
     rows.push({
       slug, name, address: street ? `${street}, ${pack.place}, FL` : '', phone: '',
       lat: fixed(pin.lat), lng: fixed(pin.lng), checkin_radius_m: '', categories: [...cats].sort().join('|'),
-      city_url: URLS[pack.key] || pageUrl(a.PARKURL), needs_pin: '0', managed_by: pack.manager,
+      city_url: URLS[pack.key] || URLS[name] || pageUrl(a.PARKURL), needs_pin: '0', managed_by: pack.manager,
     });
   }
   return out;

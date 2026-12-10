@@ -1,5 +1,5 @@
 [
   {"slug": "half-of-pinellas-park", "name": "Half of Pinellas Park", "art": "🐴", "kind": "known", "description": "Stamped 8 different Pinellas Park parks.", "rule_type": "parks_count", "rule_params": {"n": 8}},
   {"slug": "every-pinellas-park-park", "name": "Every Pinellas Park Park", "art": "🏆", "kind": "known", "description": "Stamped every park in Pinellas Park.", "rule_type": "all_parks", "rule_params": {}},
-  {"slug": "pinellas-park-dog-days", "name": "Dog Days", "art": "🐕", "kind": "hidden", "hint": "Bring the dog.", "description": "Stamped 3 Pinellas Park parks with a dog park.", "rule_type": "category_count", "rule_params": {"category": "dog-park", "n": 3}}
+  {"slug": "pinellas-park-pups", "name": "Pinellas Park Pups", "art": "🐾", "kind": "hidden", "hint": "Bring the dog.", "description": "Stamped 5 Pinellas Park parks with a dog park.", "rule_type": "category_count", "rule_params": {"category": "dog-park", "n": 5}}
 ]
