@@ -215,3 +215,74 @@ test.describe('location not allowed', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 });
+
+test('dragging the park map north from St. Pete lands on Clearwater\'s list, no button to press', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/st-pete/parks?sort=az');
+  const map = page.locator('#explore-map');
+  await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
+  // Marks that only survive if the page never reloads and the map is never rebuilt.
+  await page.evaluate(() => { window.__samePage = true; document.querySelector('#explore-map').dataset.kept = '1'; });
+  // Drag the map down (north) a few km at a time; on the way it may pass through Pinellas County's parks.
+  for (let i = 0; i < 30 && !/\/clearwater\/parks/.test(page.url()); i++) {
+    await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
+    const box = await map.boundingBox();
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + 300, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+  }
+  await expect(page).toHaveURL(/\/clearwater\/parks\?view=[\d.]+,-[\d.]+,\d+$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clearwater parks');
+  await expect(page.locator('.city-suggest')).toHaveCount(0);
+  // No reload: the same page and the same live map; only the list, heading and dots changed.
+  expect(await page.evaluate(() => window.__samePage === true && document.querySelector('#explore-map').dataset.kept === '1')).toBe(true);
+  await expect(page).toHaveTitle(/Clearwater/);
+  await expect(page.locator('.brand-city')).toHaveText('Clearwater');
+  await expect(page.locator('.explore-bar')).toHaveAttribute('action', '/clearwater/parks');
+  await expect(page.locator('#near-me-status')).toHaveText('Now showing Clearwater parks.');
+  await expect(page.locator('.park-card h2', { hasText: 'Crest Lake Park' })).toHaveCount(1);
+  await expect(map.locator('.xpin:not(.xpin-other)[title^="Crest Lake Park"]')).toHaveCount(1); // now one of the list's own
+  await expect(map.locator('.xpin-other[title*="(St. Pete)"]').first()).toBeAttached(); // and St. Pete's turned grey
+  // The map stays where it was left, and staying put doesn't move the list again.
+  await page.waitForTimeout(800);
+  await expect(page).toHaveURL(/\/clearwater\/parks\?view=/);
+  // Back goes to St. Pete's list.
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('St. Pete parks');
+});
+
+test('zooming the park map never changes city, and a phone arriving by drag keeps the map where it was', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // A sparse county pack: zooming into its middle (Clearwater) stays on Pinellas County's list.
+  await page.goto('/pinellas/parks');
+  await expect(page.locator('#explore-map .leaflet-marker-icon').first()).toBeVisible();
+  for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: 'Zoom in' }).click(); await page.waitForTimeout(400); }
+  await expect(page).toHaveURL(/\/pinellas\/parks$/);
+  // Phone: the map opens at the dragged-to spot, not panned to the first card's park.
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/clearwater/parks?view=27.9630,-82.7730,14');
+  const map = page.locator('#explore-map');
+  await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
+  await page.waitForTimeout(800);
+  const crest = map.locator('.leaflet-marker-icon[title^="Crest Lake Park"]');
+  const box = await map.boundingBox();
+  const pin = await crest.boundingBox();
+  expect(Math.abs(pin.x + pin.width / 2 - (box.x + box.width / 2))).toBeLessThan(40);
+  await expect(page).toHaveURL(/\/clearwater\/parks\?view=/);
+});
+
+test('St. Pete\'s park map shows the parks of the cities around it too (Clearwater, the beaches), quieter', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/st-pete/parks?sort=az');
+  const map = page.locator('#explore-map');
+  await expect(map.locator('.xpin-other[title*="(Clearwater)"]').first()).toBeAttached();
+  await expect(map.locator('.xpin-other[title*="(Gulf Beaches)"]').first()).toBeAttached();
+  expect(await map.locator('.xpin-other[title*="(St. Pete)"]').count()).toBe(0);
+  // A pin opens the park in its own city.
+  const pin = map.locator('.xpin-other[title^="Crest Lake Park (Clearwater)"]');
+  await pin.click({ force: true });
+  await expect(map.locator('.leaflet-popup a', { hasText: 'Crest Lake Park' })).toHaveAttribute('href', '/clearwater/parks/crest-lake-park');
+});

@@ -531,8 +531,36 @@ Done when:
       The park list does the same: a plain list that sorts itself nearest first on load (St. Pete's
       list opened in Lakeland) becomes the nearest city's list, unless you said "Not now" to that
       city's offer; "Sort by nearest" sorts the list you're on.
+      While it looks, a small map with a magnifying glass searching it sits over the list (or the
+      page) with "Finding the park closest to you…", and the parks under it are dimmed and can't be
+      tapped, so nobody picks the first park before the list re-sorts. It waits for a yes to the
+      browser's question, goes away on a no or after 20 seconds, and holds still with reduced motion.
       The position travels in that page's URL only, rounded to about 100 m, and analytics drop the
       query string.
+- [ ] **The map follows you to the next city:** dragging the park list's map out of its city and onto
+      another listed city's parks (north from St. Pete to Clearwater) opens that city's list on its
+      own, with no "Search this area" button or question, and the map stays where it was left. With
+      JavaScript it doesn't reload: the list, heading, search bar, header, tab bar, footer, colors and
+      title change in place, the map never goes blank, and only its dots change (the new city's turn
+      from grey to its own, the old city's to grey); the address changes and Back goes to the city you
+      left. The page it fetches for that (`X-Soft-Nav: 1`) leaves team messages, new badges and queued
+      analytics events for the next real page
+      (`?view=lat,lng,zoom`; phones stay on the map there until you swipe the cards). Only a drag
+      does it, never zooming, and only at city zoom (11+), when a park of the other city is within
+      5 km of the map's center (`GET /city/at`, the same "nearest park" rule as above) and the city
+      you're on has no park within 2 km of it (from all its parks, not a filtered list), so
+      overlapping packs (Gulfport's parks inside St. Pete, a county around its cities) don't flip
+      and open water or a zoomed-out view leaves the list alone. The new list starts fresh: no
+      search, filters or distance sort from the city you left (they could leave it empty, with no
+      map). That page doesn't offer the city you dragged away from or sort itself back to where you are.
+      The map's center is not your position: it's never stored or logged.
+- [ ] **Every city's parks on the map:** the park list's map also shows the parks of every other
+      listed city in view (`GET /city/parks` with the map's area), refreshed as it's dragged or zoomed,
+      so St. Pete's map shows Clearwater's and the beaches' parks around it, like a property map. They're
+      the same pins in a quieter grey (stamped ones keep the check), named with their city, and open the
+      park in its own city. One pin per spot (a county park a city also lists shows once); none when the
+      map is zoomed out past a region (more than 1.5° a side); at most 600. Only public park fields, plus
+      whether the signed-in member stamped each one.
 - [ ] **Away from home:** signed in, when the home page is opened near another listed city by IP
       only (no device location) within 160 km, it says "You're near Westminster. Explore its parks
       while you're here?" with a link and "Not now", which hides it for that city for a day. The home

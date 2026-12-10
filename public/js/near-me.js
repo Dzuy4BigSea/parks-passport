@@ -4,6 +4,8 @@
 // from this device stops it (Safari reports "prompt" again even after a yes), and then the list
 // stays A–Z. "Sort by nearest" sorts this city's list any time. Without JS the list is A–Z.
 // The position goes in the URL to about 100 m and is never stored.
+import { findingWhileLocating } from './finding.js';
+
 const button = document.getElementById('near-me');
 const status = document.getElementById('near-me-status');
 const form = button?.closest('form');
@@ -13,9 +15,10 @@ const remember = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* pr
 const NO = 'pp-near-no'; // shared with home.js
 const saidNo = () => { try { return localStorage.getItem(NO) === '1'; } catch { return false; } };
 
-function sortByNearest({ auto = false } = {}) {
+function sortByNearest({ auto = false, permission = null } = {}) {
   status.textContent = auto ? 'Finding the park closest to you…' : 'Finding your location…';
   button.disabled = true;
+  const stopFinding = findingWhileLocating(document.querySelector('.explore-list'), 'Finding the park closest to you…', permission);
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       remember();
@@ -36,6 +39,7 @@ function sortByNearest({ auto = false } = {}) {
     (err) => {
       remember();
       if (err.code === 1) try { localStorage.setItem(NO, '1'); } catch { /* fine */ }
+      stopFinding();
       button.disabled = false;
       // Saying no on load is fine: the full list, quietly. A tap on the button gets the explanation.
       status.textContent = auto ? '' : "We couldn't get your location, so parks are listed A–Z. "
@@ -54,12 +58,13 @@ if (button && form && 'geolocation' in navigator) {
   // Only the plain list sorts itself: not a search, a filter, or a list that's already sorted.
   const params = new URLSearchParams(location.search);
   // sort=az: "Clear" after a distance sort means A–Z, so the list doesn't re-sort itself.
-  const plain = !['lat', 'lng', 'q', 'cat', 'unvisited', 'saved', 'pals', 'sort'].some((k) => params.has(k));
+  // view: the map was dragged to this city, which mustn't send you back to the one you're in.
+  const plain = !['lat', 'lng', 'q', 'cat', 'unvisited', 'saved', 'pals', 'sort', 'view'].some((k) => params.has(k));
   if (plain) {
-    const ask = () => sortByNearest({ auto: true });
+    const ask = (permission = null) => sortByNearest({ auto: true, permission });
     if (navigator.permissions?.query) {
       navigator.permissions.query({ name: 'geolocation' }).then((p) => {
-        if (p.state === 'granted' || (p.state === 'prompt' && !saidNo())) ask();
+        if (p.state === 'granted' || (p.state === 'prompt' && !saidNo())) ask(p);
       }).catch(() => { if (!saidNo()) ask(); });
     } else if (!saidNo()) {
       ask();

@@ -693,3 +693,45 @@ test('Gulf Beaches: each park says which town (or the County) runs it; the pack 
     ['Madeira Beach Access', 'Pinellas County', 'https://pinellas.gov/madeira-beach-access/']]);
   assert.equal(out[1].categories, 'beach');
 });
+
+test('the park map dragged onto another city: GET /city/at names the city of the park nearest the map center', async () => {
+  const { app } = citiesApp();
+  const c = client(app);
+  const at = async (q) => { const r = await c.get(`/city/at?${q}`); assert.equal(r.statusCode, 200); return JSON.parse(r.body).city; };
+  // Crest Lake Park, Clearwater; downtown St. Pete.
+  assert.deepEqual(await at('lat=27.963&lng=-82.773'), { key: 'clearwater', name: 'Clearwater', url: '/clearwater/parks' });
+  assert.equal((await at('lat=27.771&lng=-82.638')).key, 'st-pete');
+  // Open Gulf, far from every park; bad or missing coordinates: no city, so the list stays.
+  assert.equal(await at('lat=27.7&lng=-83.3'), null);
+  assert.equal(await at('lat=abc&lng=-82.7'), null);
+  assert.equal(await at(''), null);
+  // From St. Pete: Clearwater still; but Chase Park in Gulfport (a Gulf Beaches park inside St. Pete,
+  // with St. Pete parks around it) keeps the St. Pete list, so overlapping packs don't flip.
+  assert.equal((await at('lat=27.963&lng=-82.773&from=st-pete')).key, 'clearwater');
+  assert.equal((await at('lat=27.743&lng=-82.706')).key, 'gulf-beaches');
+  assert.equal(await at('lat=27.743&lng=-82.706&from=st-pete'), null);
+  // The list it lands on (?view=) doesn't offer the city you dragged away from.
+  const sam = await member(app, 'drag@example.com');
+  assert.match((await sam.get('/clearwater/parks?lat=27.771&lng=-82.638')).body, /Looks like you're near St\. Pete/);
+  assert.doesNotMatch((await sam.get('/clearwater/parks?lat=27.771&lng=-82.638&view=27.963,-82.773,13')).body, /Looks like you're near/);
+});
+
+test('Zillow-style pins: GET /city/parks gives every other city\'s parks in the map area, once each', async () => {
+  const { app } = citiesApp();
+  const get = async (q, c = client(app)) => JSON.parse((await c.get(`/city/parks?${q}`)).body).parks;
+  // St. Pete's map dragged north over Clearwater: Clearwater's parks, not St. Pete's own.
+  const north = await get('minLat=27.90&maxLat=28.05&minLng=-82.86&maxLng=-82.70&from=st-pete');
+  assert.ok(north.some((p) => p.city === 'Clearwater' && p.name === 'Crest Lake Park' && p.url === '/clearwater/parks/crest-lake-park'));
+  assert.ok(north.every((p) => !p.url.startsWith('/st-pete/')));
+  assert.deepEqual(Object.keys(north[0]).sort(), ['city', 'lat', 'lng', 'name', 'url']); // public fields only, signed out
+  assert.equal(new Set(north.map((p) => `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`)).size, north.length); // one pin per spot
+  // Downtown St. Pete from St. Pete: no county duplicates of its own parks.
+  const home = await get('minLat=27.76&maxLat=27.78&minLng=-82.65&maxLng=-82.63&from=st-pete');
+  assert.ok(home.every((p) => !p.url.startsWith('/st-pete/')));
+  // Zoomed out past a region, or a bad box: nothing.
+  assert.deepEqual(await get('minLat=26&maxLat=29&minLng=-83&maxLng=-81&from=st-pete'), []);
+  assert.deepEqual(await get('minLat=x&maxLat=28&minLng=-83&maxLng=-82'), []);
+  // Signed in: whether I stamped each one.
+  const sam = await member(app, 'pins@example.com');
+  assert.equal(typeof (await get('minLat=27.90&maxLat=28.05&minLng=-82.86&maxLng=-82.70&from=st-pete', sam))[0].stamped, 'boolean');
+});

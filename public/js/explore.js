@@ -4,7 +4,7 @@
 
 const root = document.querySelector('.explore');
 const mapEl = document.getElementById('explore-map');
-const list = document.querySelector('.explore-list .park-list');
+let list = document.querySelector('.explore-list .park-list');
 const form = document.querySelector('.explore-bar');
 const toggle = document.getElementById('map-toggle');
 const wide = window.matchMedia('(min-width: 1024px)');
@@ -19,13 +19,20 @@ form?.addEventListener('change', (e) => {
 });
 form?.addEventListener('submit', () => clearTimeout(pending));
 
-const parks = mapEl ? JSON.parse(mapEl.dataset.parks || '[]') : [];
+let parks = mapEl ? JSON.parse(mapEl.dataset.parks || '[]') : [];
 const near = mapEl?.dataset.near ? JSON.parse(mapEl.dataset.near) : null;
-const cards = new Map([...(list?.querySelectorAll('.park-card') || [])].map((c) => [c.dataset.slug, c]));
+const view = (() => {
+  const [lat, lng, zoom] = (new URLSearchParams(location.search).get('view') || '').split(',').map(Number);
+  return [lat, lng, zoom].every(Number.isFinite) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng, zoom } : null;
+})();
+const CITY_ZOOM = 11; // closer than this, the map is looking at a city rather than a region
+let cards = new Map();
 let map = null;
 let L = null;
 const markers = new Map();
 let active = null;
+// Arrived by dragging the map here: the phone card strip doesn't pan it away until you swipe.
+let holdView = Boolean(view);
 
 function setActive(slug, { from } = {}) {
   if (active === slug) return;
@@ -37,7 +44,7 @@ function setActive(slug, { from } = {}) {
   m?.setZIndexOffset(1000);
   card?.classList.add('is-active');
   if (from === 'pin' && card) card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
-  if (from === 'strip' && m && map) map.panTo(m.getLatLng(), { animate: true });
+  if (from === 'strip' && m && map && !holdView) map.panTo(m.getLatLng(), { animate: true });
 }
 
 async function initMap() {
@@ -62,6 +69,33 @@ async function initMap() {
   });
   new CanvasTiles({ maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
 
+  addOwnPins();
+
+  if (near) {
+    L.circleMarker([near.lat, near.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#5b4bd6', fillOpacity: 1, className: 'you-are-here' })
+      .addTo(map).bindTooltip('You are here');
+  }
+  if (view) {
+    map.setView([view.lat, view.lng], view.zoom);
+  } else if (near) {
+    const closest = parks.slice(0, 6).map((p) => [p.lat, p.lng]);
+    map.fitBounds(L.latLngBounds([[near.lat, near.lng], ...closest]), { padding: [40, 40], maxZoom: 15 });
+  } else {
+    map.fitBounds(L.latLngBounds(parks.map((p) => [p.lat, p.lng])), { padding: [24, 24], maxZoom: 15 });
+  }
+  // The move that ends a drag, once it has glided to a stop (inertia); zooming alone doesn't count.
+  let dragged = false;
+  map.on('dragstart', () => { dragged = true; });
+  map.on('moveend', () => { if (dragged) { dragged = false; followMap(); } });
+  map.on('moveend', () => { clearTimeout(othersSoon); othersSoon = setTimeout(showOthers, 250); });
+  showOthers();
+}
+
+// This list's own pins (teal, or checked when stamped). Redrawn when the list becomes another city's.
+function addOwnPins() {
+  for (const m of markers.values()) m.remove();
+  markers.clear();
+  active = null;
   for (const p of parks) {
     const icon = L.divIcon({
       className: `pin xpin ${p.stamped ? 'pin-stamped' : 'pin-unstamped'}`,
@@ -88,26 +122,150 @@ async function initMap() {
     m.on('click', () => setActive(p.slug, { from: 'pin' }));
     markers.set(p.slug, m);
   }
-
-  if (near) {
-    L.circleMarker([near.lat, near.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#5b4bd6', fillOpacity: 1, className: 'you-are-here' })
-      .addTo(map).bindTooltip('You are here');
-    const closest = parks.slice(0, 6).map((p) => [p.lat, p.lng]);
-    map.fitBounds(L.latLngBounds([[near.lat, near.lng], ...closest]), { padding: [40, 40], maxZoom: 15 });
-  } else {
-    map.fitBounds(L.latLngBounds(parks.map((p) => [p.lat, p.lng])), { padding: [24, 24], maxZoom: 15 });
-  }
 }
 
-// Card hover/focus lights up its pin (desktop list beside the map).
-for (const [slug, card] of cards) {
-  card.addEventListener('mouseenter', () => map && setActive(slug));
-  card.addEventListener('focusin', () => map && setActive(slug));
+// Zillow-style: wherever the map goes, every city's parks in view get pins (GET /city/parks), so
+// dragging St. Pete's map north shows Clearwater's parks right away. They're a softer color than
+// this list's own pins and open the park in its city. Zoomed out past a region, they're cleared.
+const OTHERS_ZOOM = 9;
+const others = new Map(); // park url -> marker
+let othersSoon = null;
+let othersAsk = null;
+
+function otherPin(p) {
+  const icon = L.divIcon({
+    className: `pin xpin xpin-other ${p.stamped ? 'pin-stamped' : 'pin-unstamped'}`,
+    html: p.stamped ? '✓' : '<span class="xpin-dot"></span>', iconSize: [24, 24], iconAnchor: [12, 12],
+  });
+  const m = L.marker([p.lat, p.lng], { icon, title: `${p.name} (${p.city}): ${p.stamped ? 'stamped' : 'not yet'}`, alt: p.name, riseOnHover: true, keyboard: false, zIndexOffset: -500 });
+  const box = document.createElement('div');
+  box.className = 'map-pop';
+  const area = document.createElement('p');
+  area.className = 'map-pop-area';
+  area.textContent = p.city;
+  const link = document.createElement('a');
+  link.href = p.url;
+  link.textContent = p.name;
+  box.append(area, link);
+  if (p.stamped !== undefined) { const meta = document.createElement('p'); meta.textContent = p.stamped ? '✓ Stamped' : 'Not stamped yet'; box.append(meta); }
+  return m.bindPopup(box, { closeButton: false, offset: [0, -6] });
+}
+
+async function showOthers() {
+  othersAsk?.abort();
+  if (map.getZoom() < OTHERS_ZOOM) { for (const m of others.values()) m.remove(); others.clear(); return; }
+  const b = map.getBounds().pad(0.1);
+  othersAsk = new AbortController();
+  try {
+    const q = new URLSearchParams({ minLat: b.getSouth().toFixed(3), maxLat: b.getNorth().toFixed(3), minLng: b.getWest().toFixed(3), maxLng: b.getEast().toFixed(3), from: location.pathname.split('/')[1] });
+    const res = await fetch(`/city/parks?${q}`, { signal: othersAsk.signal, headers: { Accept: 'application/json' } });
+    const { parks: found } = await res.json();
+    const keep = new Set(found.map((p) => p.url));
+    for (const [url, m] of others) if (!keep.has(url)) { m.remove(); others.delete(url); }
+    for (const p of found) if (!others.has(p.url)) others.set(p.url, otherPin(p).addTo(map));
+  } catch { /* aborted by the next move, or offline: the pins stay as they were */ }
+}
+
+// Drag the map out of this city and onto another city's parks (north from St. Pete to Clearwater)
+// and the list becomes that city's, with the map left where you put it: no "Search this area"
+// button to press. Only a drag does it (not zooming), at city zoom, when the map's center is on
+// another city's parks and this city has none close by (GET /city/at decides, from every park, so
+// overlapping packs like Gulfport's parks inside St. Pete don't flip). Over open water, or zoomed
+// out, the list stays as it is.
+let asking = null;
+
+async function followMap() {
+  const c = map.getCenter();
+  const zoom = map.getZoom();
+  asking?.abort();
+  if (zoom < CITY_ZOOM) return;
+  asking = new AbortController();
+  try {
+    const res = await fetch(`/city/at?lat=${c.lat.toFixed(3)}&lng=${c.lng.toFixed(3)}&from=${encodeURIComponent(location.pathname.split('/')[1])}`, { signal: asking.signal, headers: { Accept: 'application/json' } });
+    const { city } = await res.json();
+    if (!city || location.pathname === city.url) return;
+    // A fresh list: the search, filters and distance sort were for the city you left (and could
+    // leave the new one empty, with no map to keep dragging).
+    await switchTo(city, `${city.url}?view=${c.lat.toFixed(4)},${c.lng.toFixed(4)},${zoom}`, asking.signal);
+  } catch { /* aborted by the next move, or offline: the list stays */ }
+}
+
+// The list becomes another city's without reloading the page: the map stays exactly as it is (no
+// blank box while a page loads) and only its dots change, the new city's turning from grey to its
+// own. The new city's page is fetched and its list, heading, search bar, header, tab bar, footer,
+// colors and title are put in place, and the address changes (Back reloads the city you left). If
+// anything goes wrong it falls back to opening the page.
+const swapIn = (doc, selector) => {
+  const now = document.querySelector(selector);
+  const next = doc.querySelector(selector);
+  if (now && next) now.replaceWith(document.importNode(next, true));
+  else if (now) now.remove();
+};
+async function switchTo(city, url, signal) {
+  let doc;
+  try {
+    // X-Soft-Nav: the server keeps team messages, badges and queued events for the next real page.
+    const res = await fetch(url, { signal, headers: { Accept: 'text/html', 'X-Soft-Nav': '1' } });
+    if (!res.ok) throw new Error(String(res.status));
+    doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+  } catch (err) {
+    if (err.name !== 'AbortError') location.assign(url);
+    return;
+  }
+  const nextMap = doc.getElementById('explore-map');
+  const nextForm = doc.querySelector('.explore-bar');
+  if (!nextMap || !nextForm) { location.assign(url); return; }
+  history.pushState({ soft: true }, '', url);
+  shownPath = location.pathname;
+  document.title = doc.title;
+  for (const sel of ['.site-header .brand', '.site-nav', '.tabbar', '.site-footer', '.explore-head .page-head', '.explore-list']) swapIn(doc, sel);
+  const accents = (d) => [...d.head.querySelectorAll('style')].find((el) => el.textContent.includes('--city-accent'));
+  if (accents(doc)) accents(document)?.replaceWith(document.importNode(accents(doc), true));
+  // The search bar: the new city's fields, keeping the live "Sort by nearest" button and status.
+  const button = document.getElementById('near-me');
+  const status = document.getElementById('near-me-status');
+  form.action = nextForm.getAttribute('action');
+  form.replaceChildren(...[...nextForm.childNodes].map((n) => document.importNode(n, true)));
+  if (button) form.querySelector('#near-me')?.replaceWith(button);
+  if (status) {
+    form.querySelector('#near-me-status')?.replaceWith(status);
+    status.textContent = `Now showing ${city.name} parks.`;
+  }
+  list = document.querySelector('.explore-list .park-list');
+  parks = JSON.parse(nextMap.dataset.parks || '[]');
+  holdView = true;
+  bindCards();
+  addOwnPins();
+  showOthers();
+}
+// Back or Forward after a switch: load that page for real (not for an in-page link like #main).
+let shownPath = location.pathname;
+addEventListener('popstate', () => { if (location.pathname !== shownPath) location.reload(); });
+
+// Card hover/focus lights up its pin (desktop list beside the map). Run again for a new list.
+function bindCards() {
+  cards = new Map([...(list?.querySelectorAll('.park-card') || [])].map((c) => [c.dataset.slug, c]));
+  for (const [slug, card] of cards) {
+    card.addEventListener('mouseenter', () => map && setActive(slug));
+    card.addEventListener('focusin', () => map && setActive(slug));
+  }
+  if (stripObserver) {
+    stripObserver.disconnect();
+    observeStrip();
+  }
 }
 
 // Phones: Map/List toggle. In map view the list becomes a swipeable strip over the map, and the
 // card centred in the strip lights up its pin.
 let stripObserver = null;
+function observeStrip() {
+  stripObserver = new IntersectionObserver((entries) => {
+    const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    if (hit && root.classList.contains('show-map')) setActive(hit.target.dataset.slug, { from: 'strip' });
+  }, { root: list, threshold: [0.6] });
+  for (const card of cards.values()) stripObserver.observe(card);
+  list?.addEventListener('scroll', () => { holdView = false; }, { once: true, passive: true });
+}
 function setMapView(on) {
   root.classList.toggle('show-map', on);
   toggle.setAttribute('aria-pressed', String(on));
@@ -115,19 +273,16 @@ function setMapView(on) {
   if (on) {
     initMap().then(() => {
       map?.invalidateSize();
-      if (!stripObserver && 'IntersectionObserver' in window) {
-        stripObserver = new IntersectionObserver((entries) => {
-          const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-          if (hit && root.classList.contains('show-map')) setActive(hit.target.dataset.slug, { from: 'strip' });
-        }, { root: list, threshold: [0.6] });
-        for (const card of cards.values()) stripObserver.observe(card);
-      }
+      if (!stripObserver && 'IntersectionObserver' in window) observeStrip();
     }).catch(() => { mapEl.textContent = 'Map unavailable.'; });
   }
 }
+bindCards();
 if (toggle && mapEl && parks.length) {
   toggle.hidden = false;
   toggle.addEventListener('click', () => setMapView(!root.classList.contains('show-map')));
+  // Arrived by dragging the map here: keep showing the map on phones too.
+  if (view && !wide.matches) setMapView(true);
 }
 
 // Desktop: start the map once the page has loaded, so it never competes with the list.

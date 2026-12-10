@@ -25,7 +25,9 @@ import { cityContext } from './lib/city-context.js';
 import { weeklyStreak, visitDates } from './domain/engagement.js';
 import { homeData } from './domain/home.js';
 import { garyTip } from './views/gary.js';
-import { parseLatLng } from './domain/geo.js';
+import { parseLatLng, distanceMeters } from './domain/geo.js';
+import { cityPath, parkPath } from './views/urls.js';
+import { stampedParkIds } from './domain/visits.js';
 import { localDate } from './domain/time.js';
 import { authPlugin } from './lib/auth.js';
 import parkRoutes from './routes/parks.js';
@@ -86,6 +88,12 @@ export function buildApp({
   // app.track(userId, name, params): an analytics event for the user's next page (see lib/analytics.js).
   app.decorate('theme', () => getTheme(db)); // the default city (emails); pages use req.city
   const SUGGEST_WITHIN_M = NEAR_CITY_M; // offer a city this close (the home page and city links)
+  // The park map follows a drag to the city whose park is this close to its center (GET /city/at),
+  // unless the city it's on still has a park within HOLD_CITY_M of the center.
+  const MAP_CITY_M = 5000;
+  const HOLD_CITY_M = 2000;
+  const MAP_AREA_DEG = 1.5; // GET /city/parks: the widest map area it fills with pins
+  const MAP_AREA_MAX = 600;
   const AWAY_COOKIE = 'pp_away'; // "Not now" for a day
   app.decorate('geoip', geoip); // lib/geoip.js: { lookup(ip) } or null (nearest-city suggestion off)
   app.decorate('themeAi', themeAi); // Admin › City theme generator (lib/theme-ai.js); null = off
@@ -149,8 +157,11 @@ export function buildApp({
   app.decorateReply('page', function page(view) {
     if (view.status) this.code(view.status);
     const req = this.request;
-    // HEAD runs the GET handler but discards the body: don't use up announcements on it.
-    const delivering = req.user && this.statusCode < 400 && req.method !== 'HEAD';
+    // HEAD runs the GET handler but discards the body: don't use up announcements on it. Nor on a
+    // page fetched only for its park list (X-Soft-Nav, the park map moving to another city in
+    // public/js/explore.js): team messages, badges and queued events wait for the next real page.
+    const soft = req.headers['x-soft-nav'] === '1';
+    const delivering = req.user && this.statusCode < 400 && req.method !== 'HEAD' && !soft;
     // Messages from the team first (SPEC Flow 20): their badges are given now, so they're announced below.
     const messages = delivering && !req.url.startsWith('/admin') ? takeMessages(db, req.user, { now: now() }) : [];
     const announcements = delivering ? takeAnnouncements(req.user) : null;
@@ -161,7 +172,7 @@ export function buildApp({
     const events = [];
     const add = (name, params) => { try { events.push(buildEvent(name, params)); } catch (err) { req.log.warn(err.message); } };
     for (const [name, params] of view.events || []) add(name, params);
-    if (req.user && this.statusCode < 400) events.push(...takeEvents(db, req.user.id));
+    if (delivering) events.push(...takeEvents(db, req.user.id));
     for (const b of announcements?.badges || []) add('badge_earned', { badge_slug: b.slug, kind: b.kind });
     if (announcements?.levelUp) add('level_up', { level: announcements.levelUp.name });
     const consent = parseConsent(req.cookies[CONSENT_COOKIE]);
@@ -263,6 +274,48 @@ export function buildApp({
     // Back to the page it was dismissed on (a local path only), else home.
     const back = String(req.body.back || '');
     return reply.redirect(/^\/(?![/\\])/.test(back) ? back : '/', 303);
+  });
+  // The park map dragged out of its city (public/js/explore.js): the listed city whose park is
+  // nearest the map's center, when one is within MAP_CITY_M, so the list follows the map there.
+  // With from=<city>: null while that city has a park within HOLD_CITY_M of the center (its whole
+  // list, not a filtered one), so overlapping packs (Gulfport's parks inside St. Pete) don't flip.
+  // The point is the map's center, not the member's position; it's never stored or logged.
+  app.get('/city/at', async (req, reply) => {
+    const point = parseLatLng(req.query.lat, req.query.lng);
+    const near = nearestCity(db, point);
+    const from = cityByKey(db, String(req.query.from || ''));
+    const dLat = HOLD_CITY_M / 111_000;
+    const dLng = dLat / Math.max(0.1, Math.cos((point?.lat || 0) * Math.PI / 180));
+    const holds = from && point && db.prepare(`SELECT lat, lng FROM parks WHERE city_id = ? AND active = 1
+      AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?`).all(from.id, point.lat - dLat, point.lat + dLat, point.lng - dLng, point.lng + dLng)
+      .some((p) => distanceMeters(point, p) <= HOLD_CITY_M);
+    const city = near && !holds && near.distance_m <= MAP_CITY_M ? near.city : null;
+    return reply.header('Cache-Control', 'no-store')
+      .send({ city: city ? { key: city.key, name: city.name, url: cityPath(city, '/parks') } : null });
+  });
+  // Zillow-style pins: every other listed city's parks inside the park map's visible area, so
+  // dragging St. Pete's map north shows Clearwater's parks at once (public/js/explore.js). The
+  // city the list is on (from=) is left out: its pins are already there, filters applied. Only
+  // public park fields, plus whether the signed-in member stamped each one. Not for a map zoomed
+  // out past a region (over MAP_AREA_DEG a side), and at most MAP_AREA_MAX parks.
+  app.get('/city/parks', async (req, reply) => {
+    const [minLat, maxLat, minLng, maxLng] = ['minLat', 'maxLat', 'minLng', 'maxLng'].map((k) => Number(req.query[k]));
+    const ok = [minLat, maxLat, minLng, maxLng].every(Number.isFinite) && minLat < maxLat && minLng < maxLng
+      && maxLat - minLat <= MAP_AREA_DEG && maxLng - minLng <= MAP_AREA_DEG;
+    const listed = new Map(listCities(db).filter((c) => c.listed).map((c) => [c.id, c]));
+    const from = cityByKey(db, String(req.query.from || ''));
+    const inBox = (sql, ...args) => (ok ? db.prepare(`SELECT id, city_id, slug, name, lat, lng FROM parks WHERE active = 1
+      AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ${sql}`).all(minLat, maxLat, minLng, maxLng, ...args) : []);
+    // One pin per spot: a county park a city pack also lists (same place, ~100 m) shows once.
+    const spot = (p) => `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
+    const seen = new Set(from ? inBox('AND city_id = ?', from.id).map(spot) : []);
+    const rows = inBox('AND city_id IS NOT ? ORDER BY name LIMIT ?', from?.id ?? null, MAP_AREA_MAX)
+      .filter((p) => listed.has(p.city_id) && !seen.has(spot(p)) && seen.add(spot(p)));
+    const stamped = req.user ? stampedParkIds(db, req.user.id) : null;
+    return reply.header('Cache-Control', 'no-store').send({ parks: rows.map((p) => ({
+      name: p.name, lat: p.lat, lng: p.lng, city: listed.get(p.city_id).copy?.short || listed.get(p.city_id).name,
+      url: parkPath({ city_key: listed.get(p.city_id).key, slug: p.slug }), ...(stamped ? { stamped: stamped.has(p.id) } : {}),
+    })) });
   });
   app.get('/:city', async (req, reply) => (req.cityFromUrl ? home(req, reply, req.city) : reply.callNotFound()));
   app.get('/privacy', async (req, reply) => reply.page(privacyPage()));
