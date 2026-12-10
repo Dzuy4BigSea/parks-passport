@@ -539,7 +539,12 @@ Done when:
       query string.
 - [ ] **The map follows you to the next city:** dragging the park list's map out of its city and onto
       another listed city's parks (north from St. Pete to Clearwater) opens that city's list on its
-      own, with no "Search this area" button or question, and the map stays where it was left
+      own, with no "Search this area" button or question, and the map stays where it was left. With
+      JavaScript it doesn't reload: the list, heading, search bar, header, tab bar, footer, colors and
+      title change in place, the map never goes blank, and only its dots change (the new city's turn
+      from grey to its own, the old city's to grey); the address changes and Back goes to the city you
+      left. The page it fetches for that (`X-Soft-Nav: 1`) leaves team messages, new badges and queued
+      analytics events for the next real page
       (`?view=lat,lng,zoom`; phones stay on the map there until you swipe the cards). Only a drag
       does it, never zooming, and only at city zoom (11+), when a park of the other city is within
       5 km of the map's center (`GET /city/at`, the same "nearest park" rule as above) and the city

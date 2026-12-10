@@ -157,8 +157,11 @@ export function buildApp({
   app.decorateReply('page', function page(view) {
     if (view.status) this.code(view.status);
     const req = this.request;
-    // HEAD runs the GET handler but discards the body: don't use up announcements on it.
-    const delivering = req.user && this.statusCode < 400 && req.method !== 'HEAD';
+    // HEAD runs the GET handler but discards the body: don't use up announcements on it. Nor on a
+    // page fetched only for its park list (X-Soft-Nav, the park map moving to another city in
+    // public/js/explore.js): team messages, badges and queued events wait for the next real page.
+    const soft = req.headers['x-soft-nav'] === '1';
+    const delivering = req.user && this.statusCode < 400 && req.method !== 'HEAD' && !soft;
     // Messages from the team first (SPEC Flow 20): their badges are given now, so they're announced below.
     const messages = delivering && !req.url.startsWith('/admin') ? takeMessages(db, req.user, { now: now() }) : [];
     const announcements = delivering ? takeAnnouncements(req.user) : null;
@@ -169,7 +172,7 @@ export function buildApp({
     const events = [];
     const add = (name, params) => { try { events.push(buildEvent(name, params)); } catch (err) { req.log.warn(err.message); } };
     for (const [name, params] of view.events || []) add(name, params);
-    if (req.user && this.statusCode < 400) events.push(...takeEvents(db, req.user.id));
+    if (delivering) events.push(...takeEvents(db, req.user.id));
     for (const b of announcements?.badges || []) add('badge_earned', { badge_slug: b.slug, kind: b.kind });
     if (announcements?.levelUp) add('level_up', { level: announcements.levelUp.name });
     const consent = parseConsent(req.cookies[CONSENT_COOKIE]);

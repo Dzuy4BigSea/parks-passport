@@ -201,6 +201,8 @@ test('dragging the park map north from St. Pete lands on Clearwater\'s list, no 
   await page.goto('/st-pete/parks?sort=az');
   const map = page.locator('#explore-map');
   await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
+  // Marks that only survive if the page never reloads and the map is never rebuilt.
+  await page.evaluate(() => { window.__samePage = true; document.querySelector('#explore-map').dataset.kept = '1'; });
   // Drag the map down (north) a few km at a time; on the way it may pass through Pinellas County's parks.
   for (let i = 0; i < 30 && !/\/clearwater\/parks/.test(page.url()); i++) {
     await expect(map.locator('.leaflet-marker-icon').first()).toBeVisible();
@@ -215,9 +217,21 @@ test('dragging the park map north from St. Pete lands on Clearwater\'s list, no 
   await expect(page).toHaveURL(/\/clearwater\/parks\?view=[\d.]+,-[\d.]+,\d+$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clearwater parks');
   await expect(page.locator('.city-suggest')).toHaveCount(0);
+  // No reload: the same page and the same live map; only the list, heading and dots changed.
+  expect(await page.evaluate(() => window.__samePage === true && document.querySelector('#explore-map').dataset.kept === '1')).toBe(true);
+  await expect(page).toHaveTitle(/Clearwater/);
+  await expect(page.locator('.brand-city')).toHaveText('Clearwater');
+  await expect(page.locator('.explore-bar')).toHaveAttribute('action', '/clearwater/parks');
+  await expect(page.locator('#near-me-status')).toHaveText('Now showing Clearwater parks.');
+  await expect(page.locator('.park-card h2', { hasText: 'Crest Lake Park' })).toHaveCount(1);
+  await expect(map.locator('.xpin:not(.xpin-other)[title^="Crest Lake Park"]')).toHaveCount(1); // now one of the list's own
+  await expect(map.locator('.xpin-other[title*="(St. Pete)"]').first()).toBeAttached(); // and St. Pete's turned grey
   // The map stays where it was left, and staying put doesn't move the list again.
   await page.waitForTimeout(800);
   await expect(page).toHaveURL(/\/clearwater\/parks\?view=/);
+  // Back goes to St. Pete's list.
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('St. Pete parks');
 });
 
 test('zooming the park map never changes city, and a phone arriving by drag keeps the map where it was', async ({ page }) => {

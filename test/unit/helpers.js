@@ -53,8 +53,8 @@ export function client(app) {
   const csrfValue = () => [...jar].find(([k]) => k.endsWith('pp_csrf'))?.[1];
   const api = {
     jar,
-    async get(url) {
-      return store(await app.inject({ method: 'GET', url, headers: { cookie: cookieHeader() } }));
+    async get(url, headers = {}) {
+      return store(await app.inject({ method: 'GET', url, headers: { ...headers, cookie: cookieHeader() } }));
     },
     async post(url, fields = {}, { csrf = true } = {}) {
       if (csrf && !csrfValue()) await api.get('/');
