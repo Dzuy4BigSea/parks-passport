@@ -549,6 +549,13 @@ Done when:
       search, filters or distance sort from the city you left (they could leave it empty, with no
       map). That page doesn't offer the city you dragged away from or sort itself back to where you are.
       The map's center is not your position: it's never stored or logged.
+- [ ] **Every city's parks on the map:** the park list's map also shows the parks of every other
+      listed city in view (`GET /city/parks` with the map's area), refreshed as it's dragged or zoomed,
+      so St. Pete's map shows Clearwater's and the beaches' parks around it, like a property map. They're
+      the same pins in a quieter grey (stamped ones keep the check), named with their city, and open the
+      park in its own city. One pin per spot (a county park a city also lists shows once); none when the
+      map is zoomed out past a region (more than 1.5° a side); at most 600. Only public park fields, plus
+      whether the signed-in member stamped each one.
 - [ ] **Away from home:** signed in, when the home page is opened near another listed city by IP
       only (no device location) within 160 km, it says "You're near Westminster. Explore its parks
       while you're here?" with a link and "Not now", which hides it for that city for a day. The home

@@ -692,3 +692,23 @@ test('the park map dragged onto another city: GET /city/at names the city of the
   assert.match((await sam.get('/clearwater/parks?lat=27.771&lng=-82.638')).body, /Looks like you're near St\. Pete/);
   assert.doesNotMatch((await sam.get('/clearwater/parks?lat=27.771&lng=-82.638&view=27.963,-82.773,13')).body, /Looks like you're near/);
 });
+
+test('Zillow-style pins: GET /city/parks gives every other city\'s parks in the map area, once each', async () => {
+  const { app } = citiesApp();
+  const get = async (q, c = client(app)) => JSON.parse((await c.get(`/city/parks?${q}`)).body).parks;
+  // St. Pete's map dragged north over Clearwater: Clearwater's parks, not St. Pete's own.
+  const north = await get('minLat=27.90&maxLat=28.05&minLng=-82.86&maxLng=-82.70&from=st-pete');
+  assert.ok(north.some((p) => p.city === 'Clearwater' && p.name === 'Crest Lake Park' && p.url === '/clearwater/parks/crest-lake-park'));
+  assert.ok(north.every((p) => !p.url.startsWith('/st-pete/')));
+  assert.deepEqual(Object.keys(north[0]).sort(), ['city', 'lat', 'lng', 'name', 'url']); // public fields only, signed out
+  assert.equal(new Set(north.map((p) => `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`)).size, north.length); // one pin per spot
+  // Downtown St. Pete from St. Pete: no county duplicates of its own parks.
+  const home = await get('minLat=27.76&maxLat=27.78&minLng=-82.65&maxLng=-82.63&from=st-pete');
+  assert.ok(home.every((p) => !p.url.startsWith('/st-pete/')));
+  // Zoomed out past a region, or a bad box: nothing.
+  assert.deepEqual(await get('minLat=26&maxLat=29&minLng=-83&maxLng=-81&from=st-pete'), []);
+  assert.deepEqual(await get('minLat=x&maxLat=28&minLng=-83&maxLng=-82'), []);
+  // Signed in: whether I stamped each one.
+  const sam = await member(app, 'pins@example.com');
+  assert.equal(typeof (await get('minLat=27.90&maxLat=28.05&minLng=-82.86&maxLng=-82.70&from=st-pete', sam))[0].stamped, 'boolean');
+});

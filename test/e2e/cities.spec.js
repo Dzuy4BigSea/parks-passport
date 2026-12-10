@@ -239,3 +239,16 @@ test('zooming the park map never changes city, and a phone arriving by drag keep
   expect(Math.abs(pin.x + pin.width / 2 - (box.x + box.width / 2))).toBeLessThan(40);
   await expect(page).toHaveURL(/\/clearwater\/parks\?view=/);
 });
+
+test('St. Pete\'s park map shows the parks of the cities around it too (Clearwater, the beaches), quieter', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/st-pete/parks?sort=az');
+  const map = page.locator('#explore-map');
+  await expect(map.locator('.xpin-other[title*="(Clearwater)"]').first()).toBeAttached();
+  await expect(map.locator('.xpin-other[title*="(Gulf Beaches)"]').first()).toBeAttached();
+  expect(await map.locator('.xpin-other[title*="(St. Pete)"]').count()).toBe(0);
+  // A pin opens the park in its own city.
+  const pin = map.locator('.xpin-other[title^="Crest Lake Park (Clearwater)"]');
+  await pin.click({ force: true });
+  await expect(map.locator('.leaflet-popup a', { hasText: 'Crest Lake Park' })).toHaveAttribute('href', '/clearwater/parks/crest-lake-park');
+});
