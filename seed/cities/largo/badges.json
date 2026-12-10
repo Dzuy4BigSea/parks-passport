@@ -1,0 +1,5 @@
+[
+  {"slug": "half-of-largo", "name": "Half of Largo", "art": "🌿", "kind": "known", "description": "Stamped 8 different Largo parks.", "rule_type": "parks_count", "rule_params": {"n": 8}},
+  {"slug": "every-largo-park", "name": "Every Largo Park", "art": "🏆", "kind": "known", "description": "Stamped every park in Largo.", "rule_type": "all_parks", "rule_params": {}},
+  {"slug": "largo-naturalist", "name": "Largo Naturalist", "art": "🦩", "kind": "hidden", "hint": "Largo keeps three nature parks.", "description": "Stamped 3 Largo nature parks.", "rule_type": "category_count", "rule_params": {"category": "history-nature", "n": 3}}
+]

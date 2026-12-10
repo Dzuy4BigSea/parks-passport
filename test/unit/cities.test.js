@@ -35,7 +35,7 @@ async function member(app, email = 'sam@example.com') {
 
 test('city packs: every pack is valid, keys are free, parks are inside the city, motifs pass the sanitizer', () => {
   const keys = cityPackKeys();
-  assert.ok(['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches'].every((k) => keys.includes(k)));
+  assert.ok(['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches', 'largo', 'pinellas-park', 'seminole', 'safety-harbor'].every((k) => keys.includes(k)));
   for (const key of keys) {
     const pack = JSON.parse(fs.readFileSync(path.join(CITIES_DIR, key, 'city.json'), 'utf8'));
     assert.equal(pack.key, key);
@@ -61,9 +61,9 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
   assert.equal(count('SELECT COUNT(*) FROM parks WHERE city_id = ?', wm.id), 25);
   assert.equal(count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, 'st-pete').id), 111); // 102 city parks + 7 Pinellas County parks + 2 state parks inside St. Pete
   assert.deepEqual(listCities(db).map((c) => c.key), // by sort
-    ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches']);
+    ['st-pete', 'westminster', 'asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches', 'largo', 'pinellas-park', 'seminole', 'safety-harbor']);
   const parksIn = (key) => count('SELECT COUNT(*) FROM parks WHERE city_id = ?', cityByKey(db, key).id);
-  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8, 63, 71]); // Asheville: 68 + 9 Buncombe County parks; Lakeland: 62 + Bonnet Springs
+  assert.deepEqual(['asheville', 'cookeville', 'marple', 'bend', 'indianapolis', 'trinidad', 'clearwater', 'pinellas', 'florida-state-parks', 'tampa', 'buncombe', 'lakeland', 'gulf-beaches', 'largo', 'pinellas-park', 'seminole', 'safety-harbor'].map(parksIn), [77, 10, 10, 75, 166, 10, 88, 12, 166, 135, 8, 63, 71, 16, 16, 4, 11]); // Asheville: 68 + 9 Buncombe County parks; Lakeland: 62 + Bonnet Springs
   // The nearest city is the city of the nearest park (SPEC Flow 14 "Where you are").
   assert.equal(nearestCity(db, { lat: 35.625, lng: -82.553 }).city.key, 'asheville'); // North Asheville
   assert.equal(nearestCity(db, { lat: 35.74, lng: -82.56 }).city.key, 'buncombe'); // North Buncombe
@@ -72,6 +72,10 @@ test('seedCities loads both cities once; admin theme edits stay, the pack\'s cop
   assert.equal(nearestCity(db, { lat: 27.895, lng: -82.849 }).city.key, 'gulf-beaches'); // Indian Rocks Beach
   assert.equal(nearestCity(db, { lat: 27.748, lng: -82.705 }).city.key, 'gulf-beaches'); // Gulfport
   assert.equal(nearestCity(db, { lat: 28.042, lng: -81.955 }).city.key, 'lakeland'); // downtown Lakeland
+  assert.equal(nearestCity(db, { lat: 27.915, lng: -82.786 }).city.key, 'largo'); // Largo Central Park
+  assert.equal(nearestCity(db, { lat: 27.849, lng: -82.695 }).city.key, 'pinellas-park'); // Sparkle Lake
+  assert.equal(nearestCity(db, { lat: 27.830, lng: -82.784 }).city.key, 'seminole'); // Blossom Lake
+  assert.equal(nearestCity(db, { lat: 27.990, lng: -82.690 }).city.key, 'safety-harbor'); // downtown Safety Harbor
   assert.equal(nearestCity(db, null), null);
   assert.equal(cityByKey(db, 'indianapolis').time_zone, 'America/Indianapolis');
   db.prepare("UPDATE city_themes SET tagline = 'Edited', copy = '{}' WHERE key = 'westminster'").run();
@@ -464,6 +468,25 @@ test('where you are wins on "/": a St. Pete member in Lakeland opens Lakeland; c
   assert.equal((await sam.get('/st-pete/parks?lat=30&lng=-50&near=auto')).statusCode, 200); // far from every city
   await sam.post('/city/away/dismiss', { city: 'lakeland', back: '/st-pete/parks' }); // "Not now"
   assert.equal((await sam.get('/st-pete/parks?lat=28.042&lng=-81.955&near=auto')).statusCode, 200);
+});
+
+test('Largo, Pinellas Park, Seminole and Safety Harbor: each City\'s own parks, run by that City; county parks stay put', async () => {
+  const { app, db } = citiesApp();
+  const manager = async (url) => (await app.inject({ url })).body.match(/<p class="park-manager">Managed by ([^<]+)<\/p>/)?.[1];
+  assert.equal(await manager('/largo/parks/largo-central-park'), 'the City of Largo');
+  assert.equal(await manager('/pinellas-park/parks/sparkle-lake-park'), 'the City of Pinellas Park');
+  assert.equal(await manager('/seminole/parks/blossom-lake-park'), 'the City of Seminole');
+  assert.equal(await manager('/safety-harbor/parks/veterans-memorial-park-and-marina'), 'the City of Safety Harbor');
+  const cityOf = (slug) => db.prepare('SELECT c.key FROM parks p JOIN city_themes c ON c.id = p.city_id WHERE p.slug = ?').pluck().all(slug);
+  assert.deepEqual(cityOf('philippe-park'), ['clearwater']); // already stamped there
+  assert.deepEqual(cityOf('lake-seminole-park'), ['st-pete']);
+  assert.deepEqual(cityOf('eagle-lake-park'), ['clearwater']);
+  const { rowsFrom } = await import('../../scripts/seed-pinellas-cities.js');
+  const feature = (MUNICIPALTY, DESIGNATION, NAME, y, x) => ({ attributes: { MUNICIPALTY, DESIGNATION, NAME, FULLADDR: '1 Main St', PARKURL: 'http://cms7.revize.com/revize/largoflorida/facility_detail_T64_R49.php' }, geometry: { x, y } });
+  const out = rowsFrom([feature('Largo', 'City', 'Largo Central Park', 27.915, -82.7856), feature('Largo', 'County', 'Eagle Lake Park', 27.93, -82.76),
+    feature('Seminole', 'City', 'Seminole Water Front Park', 27.838, -82.782), feature('Clearwater', 'City', 'Elsewhere', 27.97, -82.8)]);
+  assert.deepEqual(out.largo.map((r) => [r.name, r.city_url]), [['Largo Central Park', 'https://www.largo.com/facility_detail_T64_R49.php']]);
+  assert.deepEqual(out.seminole.map((r) => r.name), ['Waterfront Park']);
 });
 
 test('migration 028 backfills home city from where members stamped most', () => {

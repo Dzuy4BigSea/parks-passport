@@ -1,0 +1,87 @@
+{
+  "key": "largo",
+  "name": "Largo",
+  "tagline": "City of Progress",
+  "sort": 15,
+  "listed": true,
+  "time_zone": "America/New_York",
+  "bounds": {
+    "minLat": 27.86,
+    "maxLat": 27.95,
+    "minLng": -82.86,
+    "maxLng": -82.69,
+    "center": {
+      "lat": 27.9147,
+      "lng": -82.7873
+    }
+  },
+  "copy": {
+    "short": "Largo",
+    "place": "Largo, Florida",
+    "official": "the City of Largo",
+    "gary": "I start at Largo Central Park, follow the Pinellas Trail for a bit, then sneak off to the nature preserve's boardwalks to count herons.",
+    "description": "Check in at every Largo, Florida park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
+    "search_examples": "Largo Central Park, Highland, McGough…",
+    "made_for": "Largo, Florida"
+  },
+  "accent": "#00724A",
+  "accent_2": "#C7781A",
+  "areas": [
+    {
+      "slug": "downtown",
+      "name": "Downtown & Central Park",
+      "lat": 27.916,
+      "lng": -82.787
+    },
+    {
+      "slug": "highland",
+      "name": "Highland & North Largo",
+      "lat": 27.922,
+      "lng": -82.77
+    },
+    {
+      "slug": "east",
+      "name": "East Largo",
+      "lat": 27.916,
+      "lng": -82.735
+    },
+    {
+      "slug": "the-narrows",
+      "name": "Southwest Largo & the Narrows",
+      "lat": 27.886,
+      "lng": -82.84
+    }
+  ],
+  "motifs": [
+    {
+      "slug": "pinellas-trail",
+      "name": "The Pinellas Trail",
+      "blurb": "The Fred Marquis Pinellas Trail, a paved path that runs most of the county, passes right through downtown Largo.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M8 42c6-8 2-14 10-20s14-4 18-12\"/><circle cx=\"14\" cy=\"14\" r=\"4\"/><circle cx=\"34\" cy=\"34\" r=\"4\"/><path d=\"M11 18l-3 6M17 18l3 6M31 38l-3 6M37 38l3 6\"/></svg>"
+    },
+    {
+      "slug": "boardwalks",
+      "name": "Nature preserve boardwalks",
+      "blurb": "Largo Central Park Nature Preserve keeps wetlands and boardwalks in the middle of the city.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 30h40\"/><path d=\"M4 26h40\"/><path d=\"M10 30v8M20 30v8M30 30v8M40 30v8\"/><path d=\"M14 26V14M34 26V18\"/><path d=\"M14 14c-3 0-5-2-5-5M14 14c3 0 5-2 5-5M34 18c-3 0-5-2-5-4M34 18c3 0 5-2 5-4\"/></svg>"
+    },
+    {
+      "slug": "herons",
+      "name": "Herons and egrets",
+      "blurb": "Wading birds work the ponds and marshes of Largo's nature parks.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M24 40V28\"/><path d=\"M20 40l4-6 4 6\"/><path d=\"M14 22c2-6 8-8 14-6 4 1 6 5 4 8-2 4-8 5-14 4\"/><path d=\"M28 16c0-4 2-8 6-8\"/><path d=\"M34 8l10 2\"/></svg>"
+    },
+    {
+      "slug": "the-narrows",
+      "name": "The Narrows",
+      "blurb": "George C. McGough and John R. Bonner nature parks sit by the Narrows, the water between the mainland and the beach towns.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M8 6c4 10-2 18 2 30\"/><path d=\"M40 6c-4 10 2 18-2 30\"/><path d=\"M18 16c2 0 2-2 4-2s2 2 4 2 2-2 4-2M18 26c2 0 2-2 4-2s2 2 4 2 2-2 4-2\"/><path d=\"M4 40c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/></svg>"
+    },
+    {
+      "slug": "highland-pools",
+      "name": "The Highland pools",
+      "blurb": "The Highland Recreation Complex is home to the Highland Family Aquatic Center.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M14 30V10a4 4 0 0 1 8 0M30 30V10a4 4 0 0 1 8 0\"/><path d=\"M14 16h16M14 24h16\"/><path d=\"M4 40c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/></svg>"
+    }
+  ]
+}

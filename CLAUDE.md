@@ -22,6 +22,8 @@ HTML, SQLite at `/data/app.db`.
   `node scripts/seed-lakeland.js`. Gulf Beaches (the beach towns plus Gulfport and South Pasadena, from
   Pinellas County's park points layer by municipality): `node scripts/seed-gulf-beaches.js`. Buncombe County, NC (into Asheville and the Buncombe pack;
   the county's GIS layer): `node scripts/seed-buncombe.js`.
+  Largo, Pinellas Park, Seminole and Safety Harbor (each City's own parks, from Pinellas County's park
+  points layer): `node scripts/seed-pinellas-cities.js`.
   Behind a proxy, add `NODE_USE_ENV_PROXY=1`. Each city is a pack in `seed/cities/<key>/` (SPEC Flow 14); its share
   image is `node scripts/make-og-image.js <key>`.
 - Budgets (CI `budgets` job): `npm run lighthouse` (mobile Performance ≥ 90), `npm run check:memory`

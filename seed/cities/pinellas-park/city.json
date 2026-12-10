@@ -1,0 +1,75 @@
+{
+  "key": "pinellas-park",
+  "name": "Pinellas Park",
+  "tagline": "The City of Pinellas Park",
+  "sort": 16,
+  "listed": true,
+  "time_zone": "America/New_York",
+  "bounds": {
+    "minLat": 27.81,
+    "maxLat": 27.89,
+    "minLng": -82.75,
+    "maxLng": -82.68,
+    "center": {
+      "lat": 27.8428,
+      "lng": -82.6995
+    }
+  },
+  "copy": {
+    "short": "Pinellas Park",
+    "place": "Pinellas Park, Florida",
+    "official": "the City of Pinellas Park",
+    "gary": "In Pinellas Park I go lake to lake, Sparkle to Freedom to Orchid, and if I time it right I catch the horses on the equestrian trail.",
+    "description": "Check in at every Pinellas Park, Florida park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
+    "search_examples": "Sparkle Lake, Freedom Lake, Broderick…",
+    "made_for": "Pinellas Park, Florida"
+  },
+  "accent": "#1F5FA8",
+  "accent_2": "#D2691E",
+  "areas": [
+    {
+      "slug": "central",
+      "name": "Central Pinellas Park",
+      "lat": 27.843,
+      "lng": -82.711
+    },
+    {
+      "slug": "north",
+      "name": "North Pinellas Park",
+      "lat": 27.862,
+      "lng": -82.715
+    },
+    {
+      "slug": "south",
+      "name": "South Pinellas Park",
+      "lat": 27.83,
+      "lng": -82.71
+    }
+  ],
+  "motifs": [
+    {
+      "slug": "horses",
+      "name": "Equestrian trails",
+      "blurb": "Helen S. Howarth Park has an equestrian trail, and Lurie Park is home to the Wounded Warrior Abilities Ranch.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M12 40V28c0-6 4-10 10-10h8l6-8 2 8c2 2 2 6 0 8l-6 2v6\"/><path d=\"M22 28v12M32 34v6\"/><path d=\"M38 18h2\"/></svg>"
+    },
+    {
+      "slug": "dog-parks",
+      "name": "Dog parks",
+      "blurb": "Several Pinellas Park parks have a fenced dog park, from Freedom Lake to Pinebrook.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M12 22h20c4 0 6 3 6 6v4H12z\"/><path d=\"M14 32v8M20 32v8M30 32v8M36 32v8\"/><path d=\"M32 22v-6c0-4 3-6 6-6h2l4 4-2 3h-4\"/><path d=\"M36 10l-2-4\"/><path d=\"M12 24c-3-1-6-4-6-8\"/></svg>"
+    },
+    {
+      "slug": "lakes",
+      "name": "Neighborhood lakes",
+      "blurb": "Sparkle Lake, Freedom Lake and Orchid Lake each have a park around them.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><ellipse cx=\"24\" cy=\"26\" rx=\"18\" ry=\"10\"/><path d=\"M12 26c3 0 3-2 6-2s3 2 6 2 3-2 6-2 3 2 6 2\"/><path d=\"M34 16V8M34 8l6 3-6 3\"/></svg>"
+    },
+    {
+      "slug": "ballfields",
+      "name": "Ballfields",
+      "blurb": "Ball games fill the Davis Commons fields and the diamonds at Broderick and Pinebrook.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M24 8l16 16-16 16L8 24z\"/><circle cx=\"24\" cy=\"24\" r=\"3\"/><path d=\"M8 24h-4M44 24h-4\"/></svg>"
+    }
+  ]
+}
