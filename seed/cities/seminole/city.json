@@ -1,0 +1,56 @@
+{
+  "key": "seminole",
+  "name": "Seminole",
+  "tagline": "City of Seminole",
+  "sort": 17,
+  "listed": true,
+  "time_zone": "America/New_York",
+  "bounds": {
+    "minLat": 27.81,
+    "maxLat": 27.86,
+    "minLng": -82.82,
+    "maxLng": -82.76,
+    "center": {
+      "lat": 27.8395,
+      "lng": -82.791
+    }
+  },
+  "copy": {
+    "short": "Seminole",
+    "place": "Seminole, Florida",
+    "official": "the City of Seminole",
+    "gary": "Seminole's four city parks are small enough to stamp in one sunny afternoon, with a picnic under a pavilion in between.",
+    "description": "Check in at every Seminole, Florida park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
+    "search_examples": "Blossom Lake, Waterfront Park…",
+    "made_for": "Seminole, Florida"
+  },
+  "accent": "#6B3FA0",
+  "accent_2": "#1F8A70",
+  "areas": [],
+  "motifs": [
+    {
+      "slug": "lake-seminole",
+      "name": "Lake Seminole",
+      "blurb": "Lake Seminole, the largest lake in Pinellas County, lies right next to the city's parks.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><ellipse cx=\"24\" cy=\"26\" rx=\"18\" ry=\"10\"/><path d=\"M12 26c3 0 3-2 6-2s3 2 6 2 3-2 6-2 3 2 6 2\"/><path d=\"M34 16V8M34 8l6 3-6 3\"/></svg>"
+    },
+    {
+      "slug": "pavilions",
+      "name": "Park pavilions",
+      "blurb": "Seminole's parks have pavilions you can rent for a party or a picnic.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 20L24 8l20 12\"/><path d=\"M8 20h32\"/><path d=\"M12 20v20M36 20v20\"/><path d=\"M16 32h16M20 32v8M28 32v8\"/></svg>"
+    },
+    {
+      "slug": "tennis",
+      "name": "Tennis Club Park",
+      "blurb": "Seminole keeps a park just for tennis.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><ellipse cx=\"18\" cy=\"18\" rx=\"10\" ry=\"12\" transform=\"rotate(-35 18 18)\"/><path d=\"M25 27l13 13\"/><circle cx=\"36\" cy=\"12\" r=\"4\"/></svg>"
+    },
+    {
+      "slug": "herons",
+      "name": "Herons and egrets",
+      "blurb": "Wading birds fish the lake shores around Seminole.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M24 40V28\"/><path d=\"M20 40l4-6 4 6\"/><path d=\"M14 22c2-6 8-8 14-6 4 1 6 5 4 8-2 4-8 5-14 4\"/><path d=\"M28 16c0-4 2-8 6-8\"/><path d=\"M34 8l10 2\"/></svg>"
+    }
+  ]
+}

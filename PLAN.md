@@ -680,3 +680,19 @@ home; nearest-park matching; a city page with a position shows the banner, doesn
 
 Checks: `test/unit/cities.test.js` (Lakeland has 63 parks, the pack imports with no rejected rows)
 and the Lakeland list at 375 px with axe.
+
+### M54 — Largo, Pinellas Park, Seminole and Safety Harbor, FL packs (Flow 14)
+- Four city packs, each the City's own parks: Largo (16), Pinellas Park (16), Seminole (4) and Safety
+  Harbor (11), from Pinellas County's park points layer by municipality (designation "City"),
+  checked against each City's own list (largo.com's facilities directory, myseminole.com/347/Parks,
+  Safety Harbor's park directory). Names as the Cities use them; each park says "Managed by the City
+  of …". `scripts/seed-pinellas-cities.js`, `public/og/<key>.jpg`.
+- County parks inside these cities stay where members already stamp them: Eagle Lake, John S. Taylor
+  and Philippe in Clearwater, Lake Seminole in St. Pete, Walsingham and the Largo campus in Pinellas.
+  `seed-pinellas.js` no longer routes county parks into the four by area.
+- Pinellas Park's park pages (pinellas-park.com) couldn't be opened from here; its links are the
+  County layer's.
+
+Checks: `test/unit/cities.test.js` (packs valid and inside their bounds, counts, nearest city for
+each, who runs the parks, county parks stay put) and each city's pages at 375 px with axe
+(`test/e2e/cities.spec.js`).

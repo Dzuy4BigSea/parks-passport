@@ -78,6 +78,26 @@ test('Gulf Beaches: the landing page, 71 parks and a park page are axe clean at 
   await expect(page.locator('.result-count')).toHaveText('71 parks');
 });
 
+for (const [key, name, count, park, parkName] of [
+  ['largo', 'Largo', 16, 'largo-central-park', 'Largo Central Park'],
+  ['pinellas-park', 'Pinellas Park', 16, 'freedom-lake-park', 'Freedom Lake Park'],
+  ['seminole', 'Seminole', 4, 'blossom-lake-park', 'Blossom Lake Park'],
+  ['safety-harbor', 'Safety Harbor', 11, 'marina-park-and-veterans-park', 'Marina Park & Veterans Park'],
+]) {
+  test(`${name}: the landing page, ${count} parks and a park page are axe clean at 375 px; the City runs them`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    for (const [url, heading] of [[`/${key}`, `Your passport to ${name} parks`], [`/${key}/parks?sort=az`, `${name} parks`], [`/${key}/parks/${park}`, parkName]]) {
+      await page.goto(url);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+      await expectNoAxeViolations(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+    await expect(page.locator('.park-manager')).toHaveText(`Managed by the City of ${name}`);
+    await page.goto(`/${key}/parks?sort=az`);
+    await expect(page.locator('.result-count')).toHaveText(`${count} parks`);
+  });
+}
+
 test('Buncombe County: its pack and a county park inside Asheville say who runs them; axe clean at 375 px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/buncombe/parks');

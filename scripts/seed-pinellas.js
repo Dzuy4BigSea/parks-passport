@@ -21,7 +21,9 @@ const COUNTY_KEY = 'pinellas';
 // municipality (scripts/seed-gulf-beaches.js brings the County's beach accesses there), and its box
 // also covers unincorporated parks such as War Veterans' Memorial Park.
 // The statewide Florida State Parks pack's box covers the whole county, so it never takes them either.
-const NOT_BY_AREA = new Set([COUNTY_KEY, 'gulf-beaches', 'florida-state-parks']);
+// Largo, Pinellas Park, Seminole and Safety Harbor (scripts/seed-pinellas-cities.js) came after the
+// county parks inside them were already stamped in Clearwater, St. Pete and the Pinellas pack: they stay.
+const NOT_BY_AREA = new Set([COUNTY_KEY, 'gulf-beaches', 'florida-state-parks', 'largo', 'pinellas-park', 'seminole', 'safety-harbor']);
 const CITIES_DIR = path.join(import.meta.dirname, '..', 'seed', 'cities');
 const DUPLICATE_M = 250;
 
