@@ -184,3 +184,16 @@ test('a photo stamp records photo_upload as well as check_in', async () => {
   const evs = pageEvents((await c.get(res.headers.location)).body).map((e) => e.event);
   assert.ok(evs.includes('check_in') && evs.includes('photo_upload'), evs.join(','));
 });
+
+test('a page fetched only for its park list (X-Soft-Nav) leaves queued events and badges for the next real page', async () => {
+  const { app, db } = setup();
+  const c = client(app);
+  const signup = await c.post('/signup', { display_name: 'Sam Explorer', email: 'soft@example.com', password: 'correct horse battery' });
+  assert.ok(signup.statusCode >= 300 && signup.statusCode < 400);
+  assert.deepEqual(pageEvents((await c.get('/st-pete/parks?view=27.8,-82.7,13', { 'x-soft-nav': '1' })).body), []);
+  assert.deepEqual(pageEvents((await c.get('/st-pete/parks')).body), [{ event: 'sign_up', method: 'password' }]);
+  db.prepare("INSERT INTO badges (slug, name, rule_type, rule_params, kind, created_at) VALUES ('first', 'First', 'parks_count', '{\"n\":1}', 'known', '2026-01-01')").run();
+  await c.post('/st-pete/parks/a-park/stamp', {});
+  assert.doesNotMatch((await c.get('/st-pete/parks?view=27.8,-82.7,13', { 'x-soft-nav': '1' })).body, /badge_earned/);
+  assert.match((await c.get('/st-pete/parks')).body, /badge_earned/);
+});
