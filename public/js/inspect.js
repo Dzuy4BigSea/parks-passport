@@ -2,16 +2,19 @@
 // with your finger or mouse and flips over to its story (or its hint, or your progress). The grid
 // itself already shows everything, so without JS nothing is missing.
 import { celebrationsOn, reducedMotion, buzz, openDialog, el, holoTilt } from './fx.js';
+import { onPage } from './page.js';
 
 const STATE = { earned: 'Earned', known: 'In progress', mystery: 'Still a mystery' };
 
-for (const badge of document.querySelectorAll('.badge-grid .badge')) {
-  const name = badge.querySelector('.badge-name')?.textContent.trim() || 'Badge';
-  const open = el('button', { type: 'button', class: 'badge-open', 'aria-haspopup': 'dialog' },
-    el('span', { class: 'visually-hidden' }, `Look closer: ${name}`));
-  badge.append(open);
-  open.addEventListener('click', () => inspect(badge, name));
-}
+onPage(() => {
+  for (const badge of document.querySelectorAll('.badge-grid .badge')) {
+    const name = badge.querySelector('.badge-name')?.textContent.trim() || 'Badge';
+    const open = el('button', { type: 'button', class: 'badge-open', 'aria-haspopup': 'dialog' },
+      el('span', { class: 'visually-hidden' }, `Look closer: ${name}`));
+    badge.append(open);
+    open.addEventListener('click', () => inspect(badge, name));
+  }
+});
 
 function inspect(badge, name) {
   const state = badge.classList.contains('earned') ? 'earned' : badge.classList.contains('known') ? 'known' : 'mystery';

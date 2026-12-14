@@ -3,6 +3,8 @@
 // be tapped (so nobody picks the first park before the list re-sorts). Shared by the park list
 // (near-me.js) and the home page (home.js). Screen readers hear the page's own status line; with
 // reduced motion the glass stays still.
+import { on, onLeave } from './page.js';
+
 const MAP = `<svg class="finding-map" viewBox="0 0 160 112" aria-hidden="true" focusable="false">
   <rect x="2" y="2" width="156" height="108" rx="18" fill="var(--sand-2)"/>
   <path d="M2 74c30-6 52 10 80 2s50-22 76-14" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
@@ -63,6 +65,7 @@ export function findingWhileLocating(area, text, permission = null) {
   const cap = setTimeout(stop, 20000);
   if (!permission || permission.state === 'granted') show();
   else permission.addEventListener?.('change', () => { if (permission.state === 'granted') show(); });
-  window.addEventListener('pageshow', (e) => { if (e.persisted) stop(); });
+  on(window, 'pageshow', (e) => { if (e.persisted) stop(); });
+  onLeave(stop); // its class on <html> outlives the page with Turbo
   return stop;
 }

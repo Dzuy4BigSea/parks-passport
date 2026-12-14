@@ -1,8 +1,9 @@
 // Messages from the team (SPEC Flow 20): each delivered message (rendered by the server as a card,
 // which is what shows without JS) opens full screen with Gary and its effect, one after another.
 // When the last one closes, "pp:messages-done" lets the badge reveals (reveal.js) follow.
-import { openDialog, el, reducedMotion } from './fx.js';
+import { openDialog, el, reducedMotion, welcomeComing } from './fx.js';
 import { playEffect } from './effects.js';
+import { onPage, on } from './page.js';
 
 const BUTTON = { notice: 'Got it', gift: 'Yay, thank you!', thanks: 'Aw, thanks!' };
 let uid = 0;
@@ -35,12 +36,16 @@ export function showMessages(cards, { onDone } = {}) {
   next();
 }
 
-const box = document.querySelector('[data-messages]');
-if (box) {
+onPage(() => {
+  const box = document.querySelector('[data-messages]');
+  if (!box) return;
   const cards = [...box.querySelectorAll('.team-message')];
-  const done = () => document.dispatchEvent(new CustomEvent('pp:messages-done'));
+  const done = () => {
+    document.body.dataset.messagesDone = '1'; // for a reveal that sets up after this
+    document.dispatchEvent(new CustomEvent('pp:messages-done'));
+  };
   const start = () => showMessages(cards, { onDone: done });
   // The passport opening (welcome.js) goes first.
-  if (document.querySelector('.fx-welcome')) document.addEventListener('fx:closed', start, { once: true });
+  if (welcomeComing()) on(document, 'fx:closed', start, { once: true });
   else start();
-}
+});

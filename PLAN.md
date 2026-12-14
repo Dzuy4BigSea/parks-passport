@@ -696,3 +696,28 @@ and the Lakeland list at 375 px with axe.
 Checks: `test/unit/cities.test.js` (packs valid and inside their bounds, counts, nearest city for
 each, who runs the parks, county parks stay put) and each city's pages at 375 px with axe
 (`test/e2e/cities.spec.js`).
+
+### M55 — Turbo on the website (native apps, step 1)
+The first step of `docs/native-apps.md`: the iOS and Android apps (Hotwire Native) drive the site
+with Turbo, so the site has to work with it first. On the web, links and forms now change pages
+without a full reload.
+- Turbo 8 (`@hotwired/turbo`, served from `/vendor/turbo/`). No cached previews and no prefetch
+  (stamps and badges change all the time; `/go/` links count clicks). The import map, CSS and Turbo
+  are tracked, so after a deploy the next page loads in full.
+- `public/js/page.js`: every page script sets up in `onPage()`, once per page however it was
+  reached, and undoes anything on `window`/`document` (`on()`, `onLeave()`) when the page changes:
+  maps are removed, open dialogs are taken down with the scroll lock on `<html>`.
+- Each page's analytics events are pushed by a script in `<body>`, which Turbo runs on every page.
+- Redirects to a `#section` keep it: for Turbo's requests the server leaves the fragment in a 30 s
+  `pp_jump` cookie and `page.js` goes there.
+- Forms whose routes answer with a page instead of a redirect post without Turbo, as before: sign-in
+  link, forgot password, reset, account deletion, accepting a pal invite, Cookie settings (so
+  withdrawn consent starts from scratch), and in Admin the CSV and seed imports, test and preview
+  emails, and "Message ticked members". Also left to the browser: `/go/` links and full-size photos.
+- Admin › City's auto-refresh while a job runs loads in full (a meta refresh outlives a Turbo visit).
+- Known: right after a deploy, the first page loads twice (Turbo sees new files and reloads), so a
+  badge announced on exactly that page shows in the page but without its reveal card.
+
+Checks: the full e2e and axe suites; `test/e2e/turbo.spec.js` (link, form, back and forward change
+pages without a reload; each page's scripts run once; leaving with a dialog open unlocks scrolling);
+Lighthouse mobile ≥ 90.

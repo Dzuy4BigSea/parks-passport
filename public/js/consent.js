@@ -1,8 +1,10 @@
 // Consent banner with JS: saves the choice without a page reload, updates Google Consent Mode
 // right away, and records consent_update. Without JS the same forms post and redirect back.
-const banner = document.getElementById('consent-banner');
+import { onPage } from './page.js';
 
-if (banner) {
+onPage(() => {
+  const banner = document.getElementById('consent-banner');
+  if (!banner) return;
   for (const form of banner.querySelectorAll('form')) {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -23,4 +25,4 @@ if (banner) {
       document.getElementById('main')?.focus();
     });
   }
-}
+});

@@ -3,6 +3,7 @@
 // stay a surprise. Decorative only: aria-hidden, never clickable, gone when done. Off with reduced
 // motion or when this device turned celebrations off (Account › On this device).
 import { celebrationsOn, reducedMotion } from './fx.js';
+import { onPage } from './page.js';
 
 const LAST = 'pp-critter-last';
 const MIN_GAP_MS = 4 * 60 * 1000; // at most one sighting every 4 minutes on this device
@@ -152,16 +153,17 @@ export function release(name = pick(Object.keys(KINDS)), corner = pick(['top-lef
 }
 
 function maybeSchedule() {
-  if (reducedMotion() || !celebrationsOn()) return;
+  if (reducedMotion() || !celebrationsOn()) return null;
   let last = 0;
   try { last = Number(localStorage.getItem(LAST)) || 0; } catch { /* private mode: no memory, still rare */ }
-  if (Date.now() - last < MIN_GAP_MS || Math.random() > CHANCE) return;
-  setTimeout(() => {
+  if (Date.now() - last < MIN_GAP_MS || Math.random() > CHANCE) return null;
+  const timer = setTimeout(() => {
     if (document.hidden) return;
     try { localStorage.setItem(LAST, String(Date.now())); } catch { /* fine */ }
     release();
   }, rand(6000, 75000));
+  return () => clearTimeout(timer); // a sighting belongs to the page view it was rolled for
 }
 
 // Not under test automation, so a stray critter never lands in a test screenshot.
-if (!navigator.webdriver) maybeSchedule();
+if (!navigator.webdriver) onPage(maybeSchedule);

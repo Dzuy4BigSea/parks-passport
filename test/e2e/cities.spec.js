@@ -249,9 +249,20 @@ test('dragging the park map north from Largo lands on Clearwater\'s list, no but
   // The map stays where it was left, and staying put doesn't move the list again.
   await page.waitForTimeout(800);
   await expect(page).toHaveURL(/\/clearwater\/parks\?view=/);
-  // Back goes to Largo's list.
+  // Leaving the switched list for a park and coming Back shows the list again, though the explore
+  // page's scripts are gone by then (Turbo didn't make that history entry, so it loads in full).
+  await page.locator('.park-card a', { hasText: 'Crest Lake Park' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Crest Lake Park');
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clearwater parks');
+  await expect(page).toHaveURL(/\/clearwater\/parks\?view=/);
+  // The reloaded list is set up (goBack returns before that load has finished).
+  await expect(map.locator('.xpin:not(.xpin-other)[title^="Crest Lake Park"]')).toHaveCount(1);
+  // Back goes to Largo's list, and Forward to Clearwater's.
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Largo parks');
+  await page.goForward();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clearwater parks');
 });
 
 test('zooming the park map never changes city, and a phone arriving by drag keeps the map where it was', async ({ page }) => {

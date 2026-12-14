@@ -2,8 +2,11 @@
 // (within 2 km) from the phone's location. The position stays in the browser: only the chosen
 // park's slug is sent with the note. It asks for location only when the member taps the button,
 // unless they already allowed it.
-const form = document.querySelector('.sunshine-form');
-if (form) {
+import { onPage } from './page.js';
+
+onPage(() => {
+  const form = document.querySelector('.sunshine-form');
+  if (!form) return;
   const select = form.querySelector('#sunshine-park');
   const to = form.querySelector('[data-sunshine-to]');
   const locate = form.querySelector('[data-sunshine-locate]');
@@ -53,4 +56,4 @@ if (form) {
     // Already allowed: choose the closest park right away, without asking.
     navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') ask({ quiet: true }); }).catch(() => {});
   }
-}
+});

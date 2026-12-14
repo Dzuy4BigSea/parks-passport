@@ -1,6 +1,7 @@
 // "Want to go" hearts: toggles in place instead of reloading. Without JS (or if the request
 // fails) the form posts normally and the server redirects back. One listener for the page, so a
-// list swapped in later (the park map moving to another city, explore.js) works too.
+// list swapped in later (the park map moving to another city, explore.js) works too, and so does
+// every page Turbo shows (no onPage() needed; Turbo handles a submit only after this, if not prevented).
 document.addEventListener('submit', async (event) => {
   const form = event.target.closest?.('form.save-form');
   if (!form) return;

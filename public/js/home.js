@@ -7,9 +7,8 @@
 // pages never moves you. The position goes in the URL for that page only, to about 100 m, and is
 // never stored.
 import { findingWhileLocating } from './finding.js';
+import { onPage, visit, cameFromInside } from './page.js';
 
-const button = document.getElementById('home-locate');
-const status = document.getElementById('home-locate-status');
 const ASKED = 'pp-near-asked';
 const remember = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* private mode: ask again next time */ } };
 // Only a real "no" from this device stops opening in the city you're in. Being asked before isn't
@@ -18,43 +17,49 @@ const remember = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* pr
 const NO = 'pp-near-no';
 const saidNo = () => { try { return localStorage.getItem(NO) === '1'; } catch { return false; } };
 
-function locate({ auto = false, permission = null } = {}) {
-  if (status) status.textContent = 'Finding parks near you…';
-  if (button) button.disabled = true;
-  // Over "Closest new parks" for members; over the page for visitors (it may switch city).
-  const stopFinding = findingWhileLocating(document.querySelector('.home-near') || document.getElementById('main'), 'Finding parks near you…', permission);
-  navigator.geolocation.getCurrentPosition((pos) => {
-    remember();
-    try { localStorage.removeItem(NO); } catch { /* fine */ }
-    const url = new URL(window.location.href);
-    url.searchParams.set('lat', pos.coords.latitude.toFixed(3));
-    url.searchParams.set('lng', pos.coords.longitude.toFixed(3));
-    if (auto) window.location.replace(url);
-    else {
-      url.hash = 'near-h';
-      window.location.assign(url);
-    }
-  }, (err) => {
-    remember();
-    if (err.code === 1) try { localStorage.setItem(NO, '1'); } catch { /* fine */ }
-    stopFinding();
-    if (button) button.disabled = false;
-    // Saying no on load is fine: home as it was, quietly. A tap on the button gets the explanation.
-    if (status) status.textContent = auto ? '' : "We couldn't get your location. Allow location for this site and try again.";
-  }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
-}
+onPage(() => {
+  const button = document.getElementById('home-locate');
+  const status = document.getElementById('home-locate-status');
+  const main = document.getElementById('main');
 
-if (button && !('geolocation' in navigator)) button.hidden = true;
-button?.addEventListener('click', () => locate());
-
-const params = new URLSearchParams(window.location.search);
-const fromHere = (() => { try { return new URL(document.referrer).origin === window.location.origin; } catch { return false; } })();
-if (window.location.pathname === '/' && 'geolocation' in navigator && !params.has('lat') && !params.has('city') && !fromHere) {
-  if (navigator.permissions?.query) {
-    navigator.permissions.query({ name: 'geolocation' }).then((p) => {
-      if (p.state === 'granted' || (p.state === 'prompt' && !saidNo())) locate({ auto: true, permission: p });
-    }).catch(() => { if (!saidNo()) locate({ auto: true }); });
-  } else if (!saidNo()) {
-    locate({ auto: true });
+  function locate({ auto = false, permission = null } = {}) {
+    if (status) status.textContent = 'Finding parks near you…';
+    if (button) button.disabled = true;
+    // Over "Closest new parks" for members; over the page for visitors (it may switch city).
+    const stopFinding = findingWhileLocating(document.querySelector('.home-near') || main, 'Finding parks near you…', permission);
+    navigator.geolocation.getCurrentPosition((pos) => {
+      remember();
+      try { localStorage.removeItem(NO); } catch { /* fine */ }
+      if (!main?.isConnected) return; // left the page meanwhile
+      const url = new URL(window.location.href);
+      url.searchParams.set('lat', pos.coords.latitude.toFixed(3));
+      url.searchParams.set('lng', pos.coords.longitude.toFixed(3));
+      if (auto) visit(url, { replace: true });
+      else {
+        url.hash = 'near-h';
+        visit(url);
+      }
+    }, (err) => {
+      remember();
+      if (err.code === 1) try { localStorage.setItem(NO, '1'); } catch { /* fine */ }
+      stopFinding();
+      if (button) button.disabled = false;
+      // Saying no on load is fine: home as it was, quietly. A tap on the button gets the explanation.
+      if (status) status.textContent = auto ? '' : "We couldn't get your location. Allow location for this site and try again.";
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
-}
+
+  if (button && !('geolocation' in navigator)) button.hidden = true;
+  button?.addEventListener('click', () => locate());
+
+  const params = new URLSearchParams(window.location.search);
+  if (window.location.pathname === '/' && 'geolocation' in navigator && !params.has('lat') && !params.has('city') && !cameFromInside()) {
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'geolocation' }).then((p) => {
+        if (p.state === 'granted' || (p.state === 'prompt' && !saidNo())) locate({ auto: true, permission: p });
+      }).catch(() => { if (!saidNo()) locate({ auto: true }); });
+    } else if (!saidNo()) {
+      locate({ auto: true });
+    }
+  }
+});

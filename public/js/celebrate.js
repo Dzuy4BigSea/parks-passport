@@ -1,8 +1,11 @@
 // Stamp celebration: count the points up and give a short buzz on phones that support it.
 // The final number is already in the HTML, so without JS (or with reduced motion) nothing changes.
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const el = document.querySelector('[data-count-to]');
-if (el && !reduced) {
+import { onPage } from './page.js';
+
+onPage(() => {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = document.querySelector('[data-count-to]');
+  if (!el || reduced) return;
   const to = Number(el.dataset.countTo) || 0;
   const start = performance.now() + 350; // after the stamp lands
   const dur = 650;
@@ -14,4 +17,4 @@ if (el && !reduced) {
   };
   requestAnimationFrame(tick);
   try { navigator.vibrate?.([18, 40, 30]); } catch { /* not allowed: fine */ }
-}
+});

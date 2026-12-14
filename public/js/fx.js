@@ -1,6 +1,7 @@
 // Shared bits for the celebrations (SPEC Flow 11, "Game feel"): the per-device on/off switch,
 // reduced motion, a confetti burst, a short buzz and a focus trap for the full-screen cards.
 // Silent by design: no sound.
+import { on, onLeave } from './page.js';
 
 const KEY = 'pp-celebrations';
 
@@ -12,6 +13,13 @@ export function celebrationsOn() {
 export function setCelebrations(on) {
   try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* private mode: nothing to remember */ }
 }
+
+/**
+ * The passport opening (welcome.js) goes before messages and badge reveals on the same page. With
+ * Turbo the scripts can set up in any order, so they ask the page, not each other: it's coming if
+ * the page has it and it hasn't been closed yet.
+ */
+export const welcomeComing = () => Boolean(document.getElementById('welcome-data')) && celebrationsOn() && !document.body.dataset.welcomed;
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -76,14 +84,21 @@ export function openDialog(dialog, { onClose, initial } = {}) {
   document.addEventListener('keydown', onKey);
   document.addEventListener('focusin', onFocus);
   let closed = false;
-  function close() {
-    if (closed) return;
+  const takeDown = () => {
+    if (closed) return false;
     closed = true;
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('focusin', onFocus);
     dialog.remove();
     openCount = Math.max(0, openCount - 1);
     if (!openCount) document.documentElement.classList.remove('fx-locked');
+    return true;
+  };
+  // Left for another page with the dialog open (a link inside it): just take it down. The scroll
+  // lock is on <html>, which Turbo keeps, and nothing that was waiting for it should start now.
+  onLeave(takeDown);
+  function close() {
+    if (!takeDown()) return;
     onClose?.();
     (before && document.contains(before) ? before : document.querySelector('#main'))?.focus?.({ preventScroll: true });
     document.dispatchEvent(new CustomEvent('fx:closed'));
@@ -127,6 +142,6 @@ export function holoTilt(card, scope = card) {
     if (e.gamma == null || e.beta == null) return;
     set(Math.min(1, Math.max(0, (e.gamma + 30) / 60)), Math.min(1, Math.max(0, (e.beta - 20) / 60)));
   };
-  window.addEventListener('deviceorientation', orient);
+  on(window, 'deviceorientation', orient);
   document.addEventListener('fx:closed', () => window.removeEventListener('deviceorientation', orient), { once: true });
 }

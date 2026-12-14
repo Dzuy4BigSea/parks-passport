@@ -36,7 +36,7 @@ function feedItem(item, ctx) {
   <span class="muted">${METHOD_LABELS[item.method]}${visited}</span></p>${bar}</li>`;
   }
   if (item.type === 'photo') {
-    return html`<li class="feed-item feed-photo" id="${anchor}"><a class="toned" href="/photos/${item.photo_id}/full"><img src="/photos/${item.photo_id}/thumb" alt="${item.caption || `Photo of ${item.park_name}`}" width="72" height="72" loading="lazy"></a>
+    return html`<li class="feed-item feed-photo" id="${anchor}"><a class="toned" href="/photos/${item.photo_id}/full" data-turbo="false"><img src="/photos/${item.photo_id}/thumb" alt="${item.caption || `Photo of ${item.park_name}`}" width="72" height="72" loading="lazy"></a>
   <p>${who} added a photo of <a class="park-name" href="${parkPath({ city_key: item.city_key, slug: item.park_slug })}">${item.park_name}</a></p>${bar}</li>`;
   }
   return html`<li class="feed-item" id="${anchor}">${badgeArt(item.badge_art, 'feed-icon')}
@@ -209,7 +209,8 @@ export function invitePage({ inviter, user, csrf, token, state, city = null, inv
   } else if (state === 'already') {
     action = html`<p>You're already Park Pals.</p><p><a href="/pals">See your pals</a></p>`;
   } else {
-    action = html`<form method="post" action="${here}/accept" class="card-form">
+    // Not a Turbo form: on a problem the route answers with this page, not a redirect (see auth.js).
+    action = html`<form method="post" action="${here}/accept" data-turbo="false" class="card-form">
       ${csrfField(csrf)}
       <p>You'll see each other's stamps and badges whenever you each share your passport with Park Pals.</p>
       <button type="submit" class="btn btn-primary">Accept and become Park Pals</button>
