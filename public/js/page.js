@@ -1,4 +1,4 @@
-// Page setup that works with Turbo (docs/native-apps.md, M54) and without it.
+// Page setup that works with Turbo (docs/native-apps.md, M55) and without it.
 //
 // With Turbo, moving between pages swaps <body> without reloading, and an ES module runs once per
 // visit to the site, not once per page. So a page script puts its setup in onPage(init): it runs

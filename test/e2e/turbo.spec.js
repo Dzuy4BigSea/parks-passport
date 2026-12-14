@@ -1,4 +1,4 @@
-// Turbo (docs/native-apps.md, M54): moving around the site swaps pages without full reloads, and
+// Turbo (docs/native-apps.md, M55): moving around the site swaps pages without full reloads, and
 // every page's scripts still run, once per page, however you got there (link, form, back, forward).
 import { test, expect } from '@playwright/test';
 import { signUp } from './helpers.js';

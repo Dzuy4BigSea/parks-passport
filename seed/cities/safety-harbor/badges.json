@@ -1,0 +1,5 @@
+[
+  {"slug": "half-of-safety-harbor", "name": "Half of Safety Harbor", "art": "⛲", "kind": "known", "description": "Stamped 6 different Safety Harbor parks.", "rule_type": "parks_count", "rule_params": {"n": 6}},
+  {"slug": "every-safety-harbor-park", "name": "Every Safety Harbor Park", "art": "🏆", "kind": "known", "description": "Stamped every park in Safety Harbor.", "rule_type": "all_parks", "rule_params": {}},
+  {"slug": "harbor-walker", "name": "Harbor Walker", "art": "🥾", "kind": "hidden", "hint": "Lace up in Safety Harbor.", "description": "Stamped 3 Safety Harbor parks with trails.", "rule_type": "category_count", "rule_params": {"category": "trails", "n": 3}}
+]

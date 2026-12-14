@@ -1,0 +1,75 @@
+{
+  "key": "safety-harbor",
+  "name": "Safety Harbor",
+  "tagline": "On Old Tampa Bay",
+  "sort": 18,
+  "listed": true,
+  "time_zone": "America/New_York",
+  "bounds": {
+    "minLat": 27.97,
+    "maxLat": 28.06,
+    "minLng": -82.73,
+    "maxLng": -82.67,
+    "center": {
+      "lat": 27.9908,
+      "lng": -82.6929
+    }
+  },
+  "copy": {
+    "short": "Safety Harbor",
+    "place": "Safety Harbor, Florida",
+    "official": "the City of Safety Harbor",
+    "gary": "I walk Main Street to the pier, say hello to the big oak at Baranoff Park, and I'm back on the pier at dawn for the sunrise over Old Tampa Bay.",
+    "description": "Check in at every Safety Harbor, Florida park you visit, collect stamps and badges, rate your favorites and explore with your Park Pals.",
+    "search_examples": "Marina Park, Baranoff, Folly Farm…",
+    "made_for": "Safety Harbor, Florida"
+  },
+  "accent": "#00737A",
+  "accent_2": "#C8553D",
+  "areas": [
+    {
+      "slug": "downtown",
+      "name": "Downtown & the Waterfront",
+      "lat": 27.99,
+      "lng": -82.692
+    },
+    {
+      "slug": "north",
+      "name": "North Safety Harbor",
+      "lat": 28.015,
+      "lng": -82.698
+    }
+  ],
+  "motifs": [
+    {
+      "slug": "springs",
+      "name": "The mineral springs",
+      "blurb": "Safety Harbor grew up around its mineral springs, which the town is still known for.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M10 34c0-8 6-14 14-14s14 6 14 14\"/><path d=\"M24 20c0-4-3-6-3-9s3-5 3-5 3 2 3 5-3 5-3 9\"/><path d=\"M4 40c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/></svg>"
+    },
+    {
+      "slug": "pier",
+      "name": "The pier",
+      "blurb": "The pier at Veterans Memorial Park & Marina reaches out into Old Tampa Bay.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M4 28h32\"/><path d=\"M8 28v12M16 28v12M24 28v12M32 28v12\"/><path d=\"M36 28l6-6\"/><path d=\"M4 40c4 0 4-2 8-2s4 2 8 2\"/></svg>"
+    },
+    {
+      "slug": "baranoff-oak",
+      "name": "The Baranoff Oak",
+      "blurb": "A giant live oak shades Baranoff Park, just off Main Street.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M24 42V28\"/><path d=\"M24 30l-8-6M24 32l8-6\"/><path d=\"M12 24a8 8 0 0 1 2-14 10 10 0 0 1 18-2 8 8 0 0 1 6 14 8 8 0 0 1-10 4H20a8 8 0 0 1-8-2z\"/><path d=\"M16 42h16\"/></svg>"
+    },
+    {
+      "slug": "gazebo",
+      "name": "The Main Street gazebo",
+      "blurb": "John Wilson Park's gazebo sits on Main Street in the middle of downtown.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M10 20l14-12 14 12\"/><path d=\"M10 20h28\"/><path d=\"M14 20v18M34 20v18M24 20v18\"/><path d=\"M8 38h32\"/></svg>"
+    },
+    {
+      "slug": "old-tampa-bay",
+      "name": "Old Tampa Bay",
+      "blurb": "The city's waterfront parks look east across Old Tampa Bay.",
+      "svg": "<svg viewBox=\"0 0 48 48\"><path d=\"M8 6c4 10-2 18 2 30\"/><path d=\"M40 6c-4 10 2 18-2 30\"/><path d=\"M18 16c2 0 2-2 4-2s2 2 4 2 2-2 4-2M18 26c2 0 2-2 4-2s2 2 4 2 2-2 4-2\"/><path d=\"M4 40c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2\"/></svg>"
+    }
+  ]
+}

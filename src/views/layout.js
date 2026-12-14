@@ -30,7 +30,7 @@ function announcementsBlock(a, base) {
 </div>`;
 }
 
-// Turbo (docs/native-apps.md, M54). Every page is fetched fresh (no cached previews: stamps,
+// Turbo (docs/native-apps.md, M55). Every page is fetched fresh (no cached previews: stamps,
 // badges and pals change all the time) and nothing is fetched ahead on hover (some links count a
 // visit, like /go/). The tracked files (import map, CSS, Turbo itself) change only with a deploy,
 // and then the next page loads in full, so old and new scripts never run side by side.

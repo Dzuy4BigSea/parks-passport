@@ -7,7 +7,7 @@ continue PLAN.md's numbering.
 
 **Done**
 - This plan and the assessment.
-- **M54, Turbo on the website.** Branch `claude/wonderful-dijkstra-bks9un`, draft PR
+- **M55, Turbo on the website.** Branch `claude/wonderful-dijkstra-bks9un`, draft PR
   Dzuy4BigSea/parks-passport#83 (not merged; merging to `main` deploys). Lint, 367 unit tests and
   128 browser tests pass. Lighthouse mobile 95–100; memory peak 315 MB. The `qa-reviewer` agent's
   findings are fixed.
@@ -26,27 +26,27 @@ continue PLAN.md's numbering.
 
 **Next milestones, in order** (one fresh session each; see "Build plan" below)
 
-| # | Milestone | Size (M54 = 1) | Needs from Dzuy |
+| # | Milestone | Size (M55 = 1) | Needs from Dzuy |
 |---|---|---|---|
-| M55 | Report, block, Terms, deletion page | 1–1.5 | — |
-| M56 | App-aware server (UA, `/app/config.json`, path configuration, association files, sign-in code, tile setting) | ~0.7 | — (domain via `BASE_URL`) |
-| M57 | Push notifications, server side | ~0.7 | — |
+| M56 | Report, block, Terms, deletion page | 1–1.5 | — |
+| M57 | App-aware server (UA, `/app/config.json`, path configuration, association files, sign-in code, tile setting) | ~0.7 | — (domain via `BASE_URL`) |
+| M58 | Push notifications, server side | ~0.7 | — |
 | — | Staging site on aster | ~0.3 | Items 5 above |
-| M58 | iOS app (Hotwire Native, built in GitHub Actions on macOS) | 1.5–2.5 | Items 2–4, App Store Connect API key as a GitHub secret |
-| M59 | Android app | 1.5–2 | Items 2–4, Play upload key |
-| M60 | Store listings, TestFlight and Play testing, review | 0.3–0.5 | Screenshots, review demo account, testers |
+| M59 | iOS app (Hotwire Native, built in GitHub Actions on macOS) | 1.5–2.5 | Items 2–4, App Store Connect API key as a GitHub secret |
+| M60 | Android app | 1.5–2 | Items 2–4, Play upload key |
+| M61 | Store listings, TestFlight and Play testing, review | 0.3–0.5 | Screenshots, review demo account, testers |
 | — | Fixes from beta testers and review | ~1 | — |
 
-M55 and M56 are queued as suggested tasks with self-contained prompts. M55 blocks store
-submission; M56 is the smallest.
+M56 and M57 are queued as suggested tasks with self-contained prompts. M56 blocks store
+submission; M57 is the smallest.
 
 **Keeping token use down**
 - Start a fresh session for each milestone; don't continue a long one.
 - While working, run only the affected unit and e2e specs; run the full `npm test` once at the end.
 - Note the weekly usage % before and after the first milestone, then re-plan the rest from that.
-- A smaller model suits M56, staging and M60; keep the larger one for M55, M58 and M59.
+- A smaller model suits M57, staging and M61; keep the larger one for M56, M59 and M60.
 
-**Lessons from M54 that every milestone needs**
+**Lessons from M55 that every milestone needs**
 - The site uses Turbo. A new POST must redirect (303), or answer with a 4xx when the form has
   errors. A form that answers with a 200 page needs `data-turbo="false"`.
 - New page JS goes in `onPage()` from `public/js/page.js`. Use `on()` / `onLeave()` for anything
@@ -113,7 +113,7 @@ Why this fits Parks Passport in particular:
 - **Capacitor pointed at the live site.** Least work (no web changes), but every tap is a full
   web page load with no native navigation, Capacitor's own docs say a remote `server.url` is
   meant for live reload rather than production, and a plain wrapper is the textbook App Store
-  rejection (Guideline 4.2, minimum functionality). A reasonable fallback if Turbo prep (M54)
+  rejection (Guideline 4.2, minimum functionality). A reasonable fallback if Turbo prep (M55)
   turns out much harder than expected.
 - **React Native or Expo, with EAS Update for over-the-air changes.** Truly native UI and
   real OTA updates, but it means rewriting ~29,000 lines of server-rendered pages and keeping a
@@ -234,16 +234,16 @@ certificate (with Dzuy's go-ahead, following CLAUDE.md's first-time setup). With
 the Dev app can still point at production to test the native parts.
 
 Each milestone follows PLAN.md's rules: its checks pass in CI, then `qa-reviewer`, then merge.
-M54 to M57 are website changes that ship to the web first and help there too.
+M55 to M58 are website changes that ship to the web first and help there too.
 
-### M54: Turbo on the website (S–M)
+### M55: Turbo on the website (S–M)
 - Vendor Turbo into the import map. Add a small `onPage(init)` helper and convert all 33 scripts
   to it; Leaflet maps are torn down before Turbo caches a page.
 - Check: the full e2e and axe suites pass with Turbo on; a new e2e test goes Home → park →
   stamp → passport → back and confirms each page's scripts ran (maps drawn, buttons wired) and
   that nothing runs twice; Lighthouse mobile ≥ 90.
 
-### M55: Trust and safety (M)
+### M56: Trust and safety (M)
 - Report (photos, reviews, profiles, groups) → Admin › Reports, with an email to admins.
   Block a member. Terms page, agreed to at sign-up (existing members agree once, on next visit).
   Public "How to delete your account" page.
@@ -251,7 +251,7 @@ M54 to M57 are website changes that ship to the web first and help there too.
   reviews, feed, leaderboard, pals, groups, reactions, gifts, invites), with blocked members
   getting 404s, as visibility already does; e2e for report → hide.
 
-### M56: App-aware server (S)
+### M57: App-aware server (S)
 - `req.native` from the User-Agent; `layout()` drops the header, footer, cookie banner and GTM in
   the app; `/app/config.json` with the minimum and latest versions in Admin; the path
   configuration JSON; `/.well-known/apple-app-site-association` and `assetlinks.json`;
@@ -259,13 +259,13 @@ M54 to M57 are website changes that ship to the web first and help there too.
 - Check: unit tests for the UA parsing, config endpoint, association files and the code sign-in
   (single use, 15 minutes, same rate limits as the link).
 
-### M57: Push notifications, server side (M)
+### M58: Push notifications, server side (M)
 - `devices` table (user, platform, token, app version, last seen), register and unregister
   endpoints, APNs and FCM senders using Node built-ins, a call from `notify()`, per-kind toggles
   in Account, removal of tokens the services reject, deletion with the account.
 - Check: unit tests with stubbed APNs and FCM; no coordinates or EXIF in any payload.
 
-### M58: iOS shell (L)
+### M59: iOS shell (L)
 - Hotwire Native iOS: tab bar, path configuration, offline screen, update check, bridge
   components for location, share, haptics and push registration, in-app browser for other
   domains, Universal Links, purpose strings, privacy manifest, icons and launch screen.
@@ -273,20 +273,20 @@ M54 to M57 are website changes that ship to the web first and help there too.
   opens a magic link; manual pass on a real iPhone (GPS stamp in a real park, photo from the
   camera, push received).
 
-### M59: Android shell (L)
+### M60: Android shell (L)
 - Hotwire Native Android, the same feature list, plus the file chooser with camera and
   multi-select, the location permission handoff, cookie flushing, and the `geo:` directions link.
 - Check: CI builds a signed bundle to Play's internal testing track; an instrumented test like
   iOS's; manual pass on a real Android phone.
 
-### M60: Store listings and review (S, mostly waiting)
+### M61: Store listings and review (S, mostly waiting)
 - Screenshots, descriptions, privacy label and Data safety, age ratings, review demo account,
   support URL. TestFlight and Play closed testing with the Founding Members first.
 - Check: both apps approved; the website's footer and the welcome flow link to the stores.
 
 ## Risks
 
-- **M54 touches every script.** Interactions that only show up after navigating between pages
+- **M55 touches every script.** Interactions that only show up after navigating between pages
   (not on a fresh load) are the likely bugs. That's why the e2e test walks between pages.
 - **App review is a judgment call.** Native tabs, push, haptics, native location and share make
   this clearly more than a website in a box, but a first rejection with a round of fixes is

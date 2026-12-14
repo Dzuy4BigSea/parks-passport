@@ -140,7 +140,7 @@ ${result ? html`<div class="notice import-result" role="status" tabindex="-1" da
   <p><strong>${result.added} added, ${result.updated} updated, ${result.unchanged} unchanged, ${result.invalid.length} invalid.</strong></p>
   ${result.invalid.length ? html`<ul>${result.invalid.map((r) => html`<li>Line ${r.line}${r.slug ? html` (${r.slug})` : ''}: ${r.reason}</li>`)}</ul>` : ''}
 </div>` : ''}
-<!-- Not Turbo forms: these answer with a page, not a redirect (docs/native-apps.md, M54). -->
+<!-- Not Turbo forms: these answer with a page, not a redirect (docs/native-apps.md, M55). -->
 <form method="post" action="/admin/import${cityQ(cityBar)}" class="card-form" enctype="multipart/form-data" data-turbo="false">
   ${csrfField(csrf)}
   <div class="field">
@@ -343,7 +343,7 @@ ${invites.length ? html`<div class="table-wrap"><table class="admin-table">
   ${input('note', 'Note (optional)', giveValues.note, { hint: 'Shown with the badge. Up to 140 characters.', attrs: html`maxlength="140"` })}
   <p class="hint">It pops up the next time each of them opens the app. Limited editions are numbered in the order the members joined. Anyone who already has the badge is skipped.</p>
   <button type="submit" class="btn btn-pop">Give to ticked members</button>
-  <!-- Not a Turbo submit: compose answers with a page, not a redirect (docs/native-apps.md, M54). -->
+  <!-- Not a Turbo submit: compose answers with a page, not a redirect (docs/native-apps.md, M55). -->
   <button type="submit" class="btn" formaction="/admin/messages/compose" formnovalidate data-turbo="false">Message ticked members</button>
 </form>
 <div class="table-wrap"><table class="admin-table">
@@ -411,7 +411,7 @@ ${key.source === 'admin' || key.source === 'unreadable' ? html`<form method="pos
 <section aria-labelledby="test-h">
 <h2 id="test-h">Send a test email</h2>
 ${testError ? html`<p class="notice" role="alert" tabindex="-1" data-announce>${testError}</p>` : ''}
-<!-- Not Turbo forms: these answer with a page, not a redirect (docs/native-apps.md, M54). -->
+<!-- Not Turbo forms: these answer with a page, not a redirect (docs/native-apps.md, M55). -->
 <form method="post" action="/admin/email/test" class="card-form" data-turbo="false">
   ${csrfField(csrf)}
   <p>Sends a test message to your address, <strong>${me.email}</strong>, with the settings above.</p>

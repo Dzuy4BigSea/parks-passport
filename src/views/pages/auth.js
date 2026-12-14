@@ -8,7 +8,7 @@ import { visibilityForm } from './pals.js';
 
 // Forms marked data-turbo="false" post the old way: their routes answer with a page ("Check your
 // email", "This link has expired") rather than a redirect, and Turbo only follows redirects
-// (docs/native-apps.md, M54).
+// (docs/native-apps.md, M55).
 const nextField = (next) => (next ? html`<input type="hidden" name="next" value="${next}">` : '');
 const withNext = (path, next) => (next ? `${path}?next=${encodeURIComponent(next)}` : path);
 

@@ -55,7 +55,10 @@ export default async function parkRoutes(app) {
     // First-visit dates for the postmarks on stamped cards (the member's own data).
     const stampDates = req.user ? new Map(db.prepare('SELECT park_id, MIN(visited_on) FROM visits WHERE user_id = ? GROUP BY park_id')
       .raw().all(req.user.id)) : null;
-    return reply.page({ events, ...parksPage({
+    // Arrived by dragging the map here (?view=, public/js/explore.js): you chose this city, so no
+    // "Looks like you're near…" offer of the one you came from.
+    const noCitySwitch = typeof req.query.view === 'string';
+    return reply.page({ events, noCitySwitch, ...parksPage({
       parks, total: countActiveParks(db, city.id), q, selected, near, unvisited, stamped, stampDates,
       extras: parkCardExtras(db, parks.map((p) => p.id), { userId: req.user?.id }),
       categories: categoriesInUse(db, city.id), signedIn: Boolean(req.user), theme: city, palsHere, palsOnly, hasPals,

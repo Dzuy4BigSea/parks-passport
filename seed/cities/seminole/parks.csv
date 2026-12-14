@@ -1,0 +1,5 @@
+slug,name,address,phone,lat,lng,checkin_radius_m,categories,city_url,needs_pin,managed_by
+blossom-lake-park,Blossom Lake Park,"10407 Blossom Lake Dr, Seminole, FL",,27.829183,-82.784226,,ball-fields|basketball|fitness|lake|picnic-shelter|playground|restrooms|trails,https://www.myseminole.com/347/Parks,0,the City of Seminole
+seminole-city-park,Seminole City Park,"7464 Ridge Rd, Seminole, FL",,27.839826,-82.800525,,picnic-shelter|playground|recreation-center|restrooms,https://www.myseminole.com/347/Parks,0,the City of Seminole
+tennis-club-park,Tennis Club Park,"7283 113th St N, Seminole, FL",,27.837603,-82.794706,,restrooms|tennis,https://www.myseminole.com/347/Parks,0,the City of Seminole
+waterfront-park,Waterfront Park,"10400 Park Blvd N, Seminole, FL",,27.838307,-82.782321,,picnic-shelter|playground|restrooms|trails|water-access,https://www.myseminole.com/347/Parks,0,the City of Seminole
